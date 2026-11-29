@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '0.8.0'; // pictures: the library's photo column, photos.js and img/, shown on the PERFORM step and under each exercise on request
+  const APP_VERSION = '0.8.1'; // the library's how_to column (Stephen's review of 2026-11-29): the description under the pictures on each step and under each exercise on request
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -109,7 +109,7 @@
     const rows = parseCSV(csvText);
     if (!rows.length) throw new Error('The exercise library is empty.');
     const header = rows[0];
-    ['exercise', 'focus', 'types', 'needs', 'allowed_equipment', 'notes', 'pattern', 'load_class', 'dose', 'cooldown', 'cue', 'photo'].forEach(h => {
+    ['exercise', 'focus', 'types', 'needs', 'allowed_equipment', 'notes', 'pattern', 'load_class', 'dose', 'cooldown', 'cue', 'photo', 'how_to'].forEach(h => {
       if (header.indexOf(h) < 0) throw new Error('exercise-library.csv is missing the column "' + h + '".');
     });
     const col = name => header.indexOf(name);
@@ -140,6 +140,7 @@
         cooldownOk: cooldown === 'yes',
         cue: r[col('cue')] || '',
         photo,
+        howTo: r[col('how_to')] || '', // how the move is performed, in Stephen's accepted words (2026-11-29); blank for a struck row; shown, never a prescription
         // one-sided moves get "per side" / "switch sides"; lunges, step-ups and bird dogs alternate within the set
         perSide: /one-arm|single-leg|suitcase|split squat|side plank|get-up|woodchop|pallof|copenhagen/i.test(name)
       };

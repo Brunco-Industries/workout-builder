@@ -83,6 +83,9 @@
   .photos figure{margin:0;flex:1 1 0;min-width:0}
   .photos img{display:block;width:100%;height:auto;border-radius:8px;background:var(--chip)}
   .photos figcaption{font-size:.74rem;color:var(--muted);text-align:center;margin-top:2px}
+  .howto{flex-basis:100%;width:100%;margin:2px 0 6px;font-size:.9rem}
+  .howto summary{color:var(--accent);cursor:pointer;font-size:.86rem}
+  .howto p{margin:4px 0 0;color:var(--ink)}
   .block ol li{display:block}
   .block ol li b{display:inline-block;min-width:1.7rem;color:var(--accent)}
   .block ol li small{display:block;color:var(--muted);font-size:.82rem}
@@ -229,6 +232,11 @@
     const fig = (src, cap) => '<figure><img src="' + esc(src) + '" alt="' + esc(name + ', ' + cap.toLowerCase()) + '" loading="lazy" width="800" height="533"><figcaption>' + cap + '</figcaption></figure>';
     const both = p.start && p.end;
     return '<div class="photos">' + (p.start ? fig(p.start, both ? 'Start' : 'Position') : '') + (p.end ? fig(p.end, 'End') : '') + '</div>';
+  }
+  /* The description (0.8.1): how the move is performed, from the library's how_to column, which Stephen reviewed on 2026-11-29; folded under a "How to perform" line so a step stays short. */
+  function howToHtml(name) {
+    const row = E.findRow(LIB, name); if (!row || !row.howTo) return '';
+    return '<details class="howto"><summary>How to perform</summary><p>' + esc(row.howTo) + '</p></details>';
   }
 
   /* ---------- the record: localStorage, one key; nothing leaves the phone ---------- */
@@ -476,7 +484,7 @@
   $('buildBtn').onclick = () => buildNow(null);
   $('templateBtn').onclick = () => { const tpl = S.sel.focus ? E.lastSessionTemplate(ST.log, ST.sessions, S.sel.focus) : null; if (tpl) buildNow({ names: tpl.exercises, date: tpl.date, rowId: tpl.rowId, type: tpl.type }); };
 
-  const list = items => '<ul>' + items.map(i => '<li><span class="nm">' + esc(i.name) + '</span><span class="tx">' + esc(i.text) + '</span>' + (S.pics ? photosHtml(i.name) : '') + '</li>').join('') + '</ul>';
+  const list = items => '<ul>' + items.map(i => '<li><span class="nm">' + esc(i.name) + '</span><span class="tx">' + esc(i.text) + '</span>' + (S.pics ? photosHtml(i.name) + howToHtml(i.name) : '') + '</li>').join('') + '</ul>';
   function renderResult() {
     const el = $('resultArea');
     if (!S.result) { el.innerHTML = ''; return; }
@@ -494,7 +502,7 @@
     const lastLine = i => { const lt = E.lastTime(ST.sessions, i.name, { before: w.date }); return lt ? '<small>Last time, ' + esc(E.longDate(lt.date)) + ': ' + esc(lt.text) + '</small>' : ''; };
     const dropBtn = i => (S.stale || !w.template) ? '' : ' <button type="button" class="linkbtn dropbtn" data-name="' + esc(i.name) + '" aria-label="Drop ' + esc(i.name) + '">drop</button>';
     const segHtml = (w.main.segments || [w.main]).map(s => '<p class="note">' + esc(s.intro) + '</p><ol>' +
-      s.items.map(i => '<li>' + (i.tag ? '<b>' + esc(i.tag) + '</b> ' : '') + esc(i.name) + ' · ' + esc(i.text) + swapBtn(i) + dropBtn(i) + lastLine(i) + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + (S.pics ? photosHtml(i.name) : '') + '</li>').join('') + '</ol>' +
+      s.items.map(i => '<li>' + (i.tag ? '<b>' + esc(i.tag) + '</b> ' : '') + esc(i.name) + ' · ' + esc(i.text) + swapBtn(i) + dropBtn(i) + lastLine(i) + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + (S.pics ? photosHtml(i.name) + howToHtml(i.name) : '') + '</li>').join('') + '</ol>' +
       (s.tail ? '<p class="small">' + esc(s.tail) + '</p>' : '')).join('');
     // Story 6: in a template build he can add any exercise that fits the focus and type and is not already in the workout; the build re-checks everything
     const anyPics = [].concat(w.warmup, w.main.items, w.cooldown.stretch, w.cooldown.core.items).some(i => E.photosFor(LIB, i.name, PHOTOS)); // pictures (0.8.0): the toggle appears only when a picture exists for this workout
@@ -506,7 +514,7 @@
     el.innerHTML = stale + '<div class="result' + (S.stale ? ' stale' : '') + '">' +
       '<p class="title">' + esc(w.header.focus) + ' · ' + esc(w.header.type) + (w.header.typeChanged ? ' <span class="sub">(you chose ' + esc(w.header.chosenType) + ')</span>' : '') + ' · ' + w.header.total + ' min</p>' +
       '<p class="sub">' + esc(w.header.equipment) + (w.header.showsMachines ? (w.header.machines.length ? ' · machines: ' + esc(w.header.machines.map(m => (E.MACHINE_LABELS[m] || m).toLowerCase()).join(', ')) : ' · no machines ticked') : '') + '</p>' +
-      (anyPics ? '<p class="sub"><button type="button" class="linkbtn" id="picsBtn">' + (S.pics ? 'Hide pictures' : 'Show pictures') + '</button>' + (S.pics ? ' · generated illustrations of each move, not reviewed by a professional; never a target' : '') + '</p>' : '') +
+      (anyPics ? '<p class="sub"><button type="button" class="linkbtn" id="picsBtn">' + (S.pics ? 'Hide pictures and descriptions' : 'Show pictures and descriptions') + '</button>' + (S.pics ? ' · generated illustrations of each move with the team\'s description, not reviewed by a professional; never a target' : '') + '</p>' : '') +
       w.notes.map(n => '<div class="subst">' + esc(n) + '</div>').join('') +
       '<section class="block"><h4>Warm-up <span class="min">' + b.warmup + ' min</span></h4>' + list(w.warmup) + '</section>' +
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
@@ -646,6 +654,7 @@
     const picName = st.exercise || ((st.kind === 'timed' || st.kind === 'work') ? st.name : null); // pictures (0.8.0): on every exercise step, not on rests or change-overs
     if (picName) b += photosHtml(picName);
     if (st.cue) b += '<p class="hint">' + esc(st.cue) + '</p>';
+    if (picName) b += howToHtml(picName); // the description (0.8.1), folded under the cue
     if (lt) b += '<p class="hint">Last time, ' + esc(E.longDate(lt.date)) + ': ' + esc(lt.text) + '</p>';
     if (perf.sets) b += '<p class="hint">Done so far: ' + perf.sets + ' set' + (perf.sets === 1 ? '' : 's') + (val(perf.reps) !== '' ? ' × ' + perf.reps : '') + (val(perf.load) !== '' ? ' at ' + perf.load + ' ' + perf.unit : '') + '</p>';
     if (st.seconds) b += '<div class="timer' + (T.remaining === 0 ? ' over' : '') + '" id="timerBox">' + mmss(T.remaining) + '</div>';

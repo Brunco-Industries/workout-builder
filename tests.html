@@ -395,6 +395,15 @@
     } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
   });
 
+  await check('U34', 'how_to (0.8.1): every row carries the description Stephen accepted on 2026-11-29; no description states a weight or tells him to push through pain', '180 rows with text; 0 blank; 0 weights; 0 push-through-pain (seven rows say "push through the heel" or "the floor", a movement cue); the bench press text starts "Lie on the bench"', () => {
+    const blank = lib.filter(r => !r.howTo).length;
+    const weights = lib.filter(r => /\b\d+(\.\d+)?\s?(kg|kgs|kilo|kilos|lb|lbs|pound|pounds)\b/i.test(r.howTo)).map(r => r.name);
+    const push = lib.filter(r => /push(ing)? through (the |it |any )?(pain|discomfort|it\b|anyway|fatigue|tiredness|soreness)/i.test(r.howTo)).map(r => r.name);
+    const bp = (E.findRow(lib, 'Barbell bench press') || {}).howTo || '';
+    const ok = lib.length === 180 && blank === 0 && weights.length === 0 && push.length === 0 && /^Lie on the bench/.test(bp);
+    return { actual: (lib.length - blank) + ' rows with text; ' + blank + ' blank; ' + weights.length + ' weights' + (weights.length ? ' (' + weights.join(', ') + ')' : '') + '; ' + push.length + ' push-through; bench press: "' + bp.slice(0, 40) + '…"', pass: ok };
+  });
+
   /* ---- exhaustive sweeps ---- */
   const sweep = (label, machinesFor) => {
     let n = 0, bad = 0, notes = 0, texts = []; const samples = [];
