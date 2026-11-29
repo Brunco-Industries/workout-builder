@@ -26,6 +26,7 @@
 <textarea id="md" readonly></textarea>
 <script src="engine.js"></script>
 <script src="library.js"></script>
+<script src="photos.js"></script>
 <script>
 (async function () {
   'use strict';
@@ -364,6 +365,34 @@
   await check('C12', 'Weekly goal 0, or 8', 'Rejected with a clear message; 4 accepted', () => {
     const a = [E.validateGoal(0), E.validateGoal(8), E.validateGoal(4), E.validateGoal('3.5')];
     return { actual: a.map(x => x === null ? 'ok' : x).join(' | '), pass: a[0] && a[1] && a[2] === null && a[3] };
+  });
+
+  /* ---- pictures (0.8.0): the library's photo column, photos.js and img/ ---- */
+  const PH = new Set(Array.isArray(window.EXERCISE_PHOTOS) ? window.EXERCISE_PHOTOS : []);
+  await check('U30', 'photos.js lists the bundled pictures; every file maps to one library row by its photo number; every row with a number has its start picture', '305 files; 167 rows with pictures, 13 without; 0 orphan files; 0 rows without a start picture; 0 numbers used twice', () => {
+    const files = Array.from(PH), bad = files.filter(f => !/^\d{3}-(start|end)\.jpg$/.test(f));
+    const byNum = {}; lib.forEach(r => { if (r.photo) byNum[r.photo] = (byNum[r.photo] || 0) + 1; });
+    const dup = Object.keys(byNum).filter(k => byNum[k] > 1), orphans = files.filter(f => !byNum[f.slice(0, 3)]);
+    const withP = lib.filter(r => r.photo), noStart = withP.filter(r => !PH.has(r.photo + '-start.jpg'));
+    const ok = files.length === 305 && bad.length === 0 && dup.length === 0 && orphans.length === 0 && withP.length === 167 && lib.length - withP.length === 13 && noStart.length === 0;
+    return { actual: files.length + ' files; ' + withP.length + ' rows with pictures, ' + (lib.length - withP.length) + ' without; ' + orphans.length + ' orphan files; ' + noStart.length + ' rows without a start picture; ' + dup.length + ' numbers used twice' + (bad.length ? '; bad names: ' + bad.join(' ') : ''), pass: ok };
+  });
+  await check('U31', 'photosFor: both pictures for the bench press, the start only for the plank, none for the warm-up machine row or an unknown name', 'img/017-start.jpg + img/017-end.jpg · img/072-start.jpg only · null · null', () => {
+    const a = E.photosFor(lib, 'Barbell bench press', PH), b = E.photosFor(lib, 'Plank', PH), c = E.photosFor(lib, 'Easy cardio (any machine ticked)', PH), d = E.photosFor(lib, 'No such exercise', PH);
+    const ok = !!a && a.start === 'img/017-start.jpg' && a.end === 'img/017-end.jpg' && !!b && b.start === 'img/072-start.jpg' && b.end === null && c === null && d === null;
+    return { actual: JSON.stringify([a, b, c, d]), pass: ok };
+  });
+  await check('U32', 'every listed picture is reachable (fetched one by one, no cache)', '305 reachable, 0 missing', async () => {
+    let okN = 0; const missing = [];
+    for (const f of PH) { try { const r = await fetch('img/' + f, { cache: 'no-store' }); if (r.ok) okN++; else missing.push(f + ' (' + r.status + ')'); } catch (e) { missing.push(f + ' (' + e.message + ')'); } }
+    return { actual: okN + ' reachable, ' + missing.length + ' missing' + (missing.length ? ': ' + missing.slice(0, 5).join(', ') : ''), pass: okN === PH.size && missing.length === 0 && PH.size === 305 };
+  });
+  await check('U33', 'sw.js requires photos.js at install and serves img/ cache-first without background refresh', 'photos.js required; img branch present', async () => {
+    try {
+      const t = await (await fetch('sw.js', { cache: 'no-store' })).text();
+      const req = /REQUIRED = \[[^\]]*'\.\/photos\.js'/.test(t), img = t.indexOf('img\\/\\d{3}-(start|end)\\.jpg') >= 0;
+      return { actual: 'photos.js ' + (req ? 'required' : 'MISSING') + '; img branch ' + (img ? 'present' : 'MISSING'), pass: req && img };
+    } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
   });
 
   /* ---- exhaustive sweeps ---- */

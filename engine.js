@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '0.7.4'; // D3 fix: the detail table scrolls sideways inside its card
+  const APP_VERSION = '0.8.0'; // pictures: the library's photo column, photos.js and img/, shown on the PERFORM step and under each exercise on request
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -109,7 +109,7 @@
     const rows = parseCSV(csvText);
     if (!rows.length) throw new Error('The exercise library is empty.');
     const header = rows[0];
-    ['exercise', 'focus', 'types', 'needs', 'allowed_equipment', 'notes', 'pattern', 'load_class', 'dose', 'cooldown', 'cue'].forEach(h => {
+    ['exercise', 'focus', 'types', 'needs', 'allowed_equipment', 'notes', 'pattern', 'load_class', 'dose', 'cooldown', 'cue', 'photo'].forEach(h => {
       if (header.indexOf(h) < 0) throw new Error('exercise-library.csv is missing the column "' + h + '".');
     });
     const col = name => header.indexOf(name);
@@ -122,6 +122,8 @@
       if (!LOAD_CLASSES.includes(loadClass)) throw new Error('exercise-library.csv row ' + (i + 2) + ' ("' + name + '") has load_class "' + loadClass + '", not barbell, weights or bodyweight.');
       if (!DOSES.includes(dose)) throw new Error('exercise-library.csv row ' + (i + 2) + ' ("' + name + '") has dose "' + dose + '", not reps, time or distance.');
       if (cooldown !== 'yes' && cooldown !== 'no') throw new Error('exercise-library.csv row ' + (i + 2) + ' ("' + name + '") has cooldown "' + cooldown + '", not yes or no.');
+      const photo = r[col('photo')] || ''; // the row's picture number (0.8.0): three digits, or blank for a row with no picture
+      if (photo !== '' && !/^\d{3}$/.test(photo)) throw new Error('exercise-library.csv row ' + (i + 2) + ' ("' + name + '") has photo "' + photo + '", not three digits or blank.');
       return {
         index: i,
         name,
@@ -137,12 +139,24 @@
         distance: dose === 'distance',
         cooldownOk: cooldown === 'yes',
         cue: r[col('cue')] || '',
+        photo,
         // one-sided moves get "per side" / "switch sides"; lunges, step-ups and bird dogs alternate within the set
         perSide: /one-arm|single-leg|suitcase|split squat|side plank|get-up|woodchop|pallof|copenhagen/i.test(name)
       };
     });
   }
   const findRow = (library, name) => library.find(r => r.name === name) || null;
+
+  /* Pictures (0.8.0): a row's photo number names its files, NNN-start.jpg and NNN-end.jpg in img/; photos.js lists the files that exist.
+     Returns the start and end paths present, or null when the row has no picture. A picture is an illustration, never a prescription. */
+  function photosFor(library, nameOrRow, photoFiles) {
+    const row = typeof nameOrRow === 'string' ? findRow(library, nameOrRow) : nameOrRow;
+    if (!row || !row.photo) return null;
+    const has = f => photoFiles instanceof Set ? photoFiles.has(f) : Array.isArray(photoFiles) && photoFiles.includes(f);
+    const start = row.photo + '-start.jpg', end = row.photo + '-end.jpg';
+    const out = { start: has(start) ? 'img/' + start : null, end: has(end) ? 'img/' + end : null };
+    return out.start || out.end ? out : null;
+  }
 
   /* workout-rules.md §4: allowed under the option, and any machine it needs is ticked. */
   function rowAllowed(row, equipment, machines) {
@@ -1106,7 +1120,7 @@
 
   root.Engine = {
     APP_VERSION, SPEC_VERSION, TIMES, EQUIPMENT, MACHINES, MACHINE_LABELS, DEFAULT_MACHINES, FOCUS, TYPES, STATUSES, LOG_FIELDS, SAFETY_LINE, TIMING, TIME_ZONE,
-    parseCSV, csvField, parseLibrary, findRow, rowAllowed,
+    parseCSV, csvField, parseLibrary, findRow, rowAllowed, photosFor,
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,
     validateSelections, validateGoal, validateLogRow, serializeLog, parseLog,

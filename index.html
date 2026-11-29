@@ -74,9 +74,15 @@
   .block h5{font-size:.95rem}
   .min{color:var(--accent);font-weight:700}
   .block ul,.block ol{margin:0;padding-left:1.1rem}
-  .block li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .block li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
   .block li:last-child{border-bottom:0}
-  .block ul li>span:last-child{white-space:nowrap}
+  .block ul li>.nm{flex:1 1 auto}
+  .block ul li>.tx{white-space:nowrap}
+  /* pictures (0.8.0): start and end side by side, under the exercise line or on the step */
+  .photos{display:flex;gap:6px;margin:6px 0 4px;flex-basis:100%;width:100%}
+  .photos figure{margin:0;flex:1 1 0;min-width:0}
+  .photos img{display:block;width:100%;height:auto;border-radius:8px;background:var(--chip)}
+  .photos figcaption{font-size:.74rem;color:var(--muted);text-align:center;margin-top:2px}
   .block ol li{display:block}
   .block ol li b{display:inline-block;min-width:1.7rem;color:var(--accent)}
   .block ol li small{display:block;color:var(--muted);font-size:.82rem}
@@ -193,6 +199,11 @@
       <button class="btn small ghost" id="copyBtn" type="button">Copy to clipboard</button>
     </details>
   </section>
+  <section class="card" id="picsCard">
+    <h3>Exercise pictures</h3>
+    <p class="hint" id="picsInfo"></p>
+    <button class="btn small ghost" id="picsStoreBtn" type="button" hidden>Store all pictures for offline use</button>
+  </section>
 
   <p class="footer" id="footer"></p>
   </div>
@@ -200,6 +211,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="engine.js"></script>
 <script src="library.js"></script>
+<script src="photos.js"></script>
 <script>
 (function () {
   'use strict';
@@ -209,6 +221,15 @@
   let LIB;
   try { LIB = E.parseLibrary(window.EXERCISE_LIBRARY_CSV); }
   catch (e) { $('loadError').hidden = false; $('loadError').textContent = 'The exercise library could not be read: ' + e.message; return; }
+  /* Pictures (0.8.0): the files bundled in img/, listed by photos.js. A row's photo number names its start and end picture; photosFor returns only the files that exist.
+     They are generated illustrations, checked against the team's descriptions and not reviewed by a professional: an illustration of the move, never a target. */
+  const PHOTOS = new Set(Array.isArray(window.EXERCISE_PHOTOS) ? window.EXERCISE_PHOTOS : []);
+  function photosHtml(name) {
+    const p = E.photosFor(LIB, name, PHOTOS); if (!p) return '';
+    const fig = (src, cap) => '<figure><img src="' + esc(src) + '" alt="' + esc(name + ', ' + cap.toLowerCase()) + '" loading="lazy" width="800" height="533"><figcaption>' + cap + '</figcaption></figure>';
+    const both = p.start && p.end;
+    return '<div class="photos">' + (p.start ? fig(p.start, both ? 'Start' : 'Position') : '') + (p.end ? fig(p.end, 'End') : '') + '</div>';
+  }
 
   /* ---------- the record: localStorage, one key; nothing leaves the phone ---------- */
   const KEY = 'workout-builder:v1';
@@ -286,7 +307,7 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const ST = loadState();
-  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null }, result: null, stale: false, swapping: false, goalEditing: false, importUndo: null };
+  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null }, result: null, stale: false, swapping: false, goalEditing: false, importUndo: null, pics: false };
   if (ST.setup) { // the last set-up comes back; the workout itself does not, so nothing stale can be logged
     S.sel.time = ST.setup.time; S.sel.equipment = ST.setup.equipment; S.sel.focus = ST.setup.focus; S.sel.type = ST.setup.type;
     S.sel.machines = S.sel.equipment ? rememberedMachines(S.sel.equipment) : [];
@@ -308,6 +329,7 @@
     $('youBtn').textContent = S.you ? 'Back' : 'You'; $('youBtn').setAttribute('aria-pressed', S.you ? 'true' : 'false');
     $('historyBtn').textContent = S.history ? 'Back' : 'History'; $('historyBtn').setAttribute('aria-pressed', S.history ? 'true' : 'false');
     $('youBtn').hidden = S.history; $('historyBtn').hidden = S.you;
+    if (S.you) renderPics();
     window.scrollTo(0, 0);
   }
   $('youBtn').onclick = () => { S.you = !S.you; S.history = false; showViews(); };
@@ -454,7 +476,7 @@
   $('buildBtn').onclick = () => buildNow(null);
   $('templateBtn').onclick = () => { const tpl = S.sel.focus ? E.lastSessionTemplate(ST.log, ST.sessions, S.sel.focus) : null; if (tpl) buildNow({ names: tpl.exercises, date: tpl.date, rowId: tpl.rowId, type: tpl.type }); };
 
-  const list = items => '<ul>' + items.map(i => '<li>' + esc(i.name) + ' <span>' + esc(i.text) + '</span></li>').join('') + '</ul>';
+  const list = items => '<ul>' + items.map(i => '<li><span class="nm">' + esc(i.name) + '</span><span class="tx">' + esc(i.text) + '</span>' + (S.pics ? photosHtml(i.name) : '') + '</li>').join('') + '</ul>';
   function renderResult() {
     const el = $('resultArea');
     if (!S.result) { el.innerHTML = ''; return; }
@@ -472,9 +494,10 @@
     const lastLine = i => { const lt = E.lastTime(ST.sessions, i.name, { before: w.date }); return lt ? '<small>Last time, ' + esc(E.longDate(lt.date)) + ': ' + esc(lt.text) + '</small>' : ''; };
     const dropBtn = i => (S.stale || !w.template) ? '' : ' <button type="button" class="linkbtn dropbtn" data-name="' + esc(i.name) + '" aria-label="Drop ' + esc(i.name) + '">drop</button>';
     const segHtml = (w.main.segments || [w.main]).map(s => '<p class="note">' + esc(s.intro) + '</p><ol>' +
-      s.items.map(i => '<li>' + (i.tag ? '<b>' + esc(i.tag) + '</b> ' : '') + esc(i.name) + ' · ' + esc(i.text) + swapBtn(i) + dropBtn(i) + lastLine(i) + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + '</li>').join('') + '</ol>' +
+      s.items.map(i => '<li>' + (i.tag ? '<b>' + esc(i.tag) + '</b> ' : '') + esc(i.name) + ' · ' + esc(i.text) + swapBtn(i) + dropBtn(i) + lastLine(i) + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + (S.pics ? photosHtml(i.name) : '') + '</li>').join('') + '</ol>' +
       (s.tail ? '<p class="small">' + esc(s.tail) + '</p>' : '')).join('');
     // Story 6: in a template build he can add any exercise that fits the focus and type and is not already in the workout; the build re-checks everything
+    const anyPics = [].concat(w.warmup, w.main.items, w.cooldown.stretch, w.cooldown.core.items).some(i => E.photosFor(LIB, i.name, PHOTOS)); // pictures (0.8.0): the toggle appears only when a picture exists for this workout
     let addHtml = '';
     if (!S.stale && w.template) {
       const c = E.templateCandidates(LIB, w.selections, w);
@@ -483,6 +506,7 @@
     el.innerHTML = stale + '<div class="result' + (S.stale ? ' stale' : '') + '">' +
       '<p class="title">' + esc(w.header.focus) + ' · ' + esc(w.header.type) + (w.header.typeChanged ? ' <span class="sub">(you chose ' + esc(w.header.chosenType) + ')</span>' : '') + ' · ' + w.header.total + ' min</p>' +
       '<p class="sub">' + esc(w.header.equipment) + (w.header.showsMachines ? (w.header.machines.length ? ' · machines: ' + esc(w.header.machines.map(m => (E.MACHINE_LABELS[m] || m).toLowerCase()).join(', ')) : ' · no machines ticked') : '') + '</p>' +
+      (anyPics ? '<p class="sub"><button type="button" class="linkbtn" id="picsBtn">' + (S.pics ? 'Hide pictures' : 'Show pictures') + '</button>' + (S.pics ? ' · generated illustrations of each move, not reviewed by a professional; never a target' : '') + '</p>' : '') +
       w.notes.map(n => '<div class="subst">' + esc(n) + '</div>').join('') +
       '<section class="block"><h4>Warm-up <span class="min">' + b.warmup + ' min</span></h4>' + list(w.warmup) + '</section>' +
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
@@ -494,6 +518,7 @@
       '<div class="meta"><div>Last trained ' + esc(w.header.focus) + ': <b>' + (lt ? esc(E.longDate(lt)) : 'no record yet') + '</b></div>' +
       '<div>This week: <b>' + count + (ST.goal !== null ? ' of ' + ST.goal : '') + '</b> workouts' + (ST.goal === null ? ' logged · no goal set yet' : '') + '</div></div></div>';
     if ($('dismissBtn')) $('dismissBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
+    if ($('picsBtn')) $('picsBtn').onclick = () => { S.pics = !S.pics; renderResult(); };
     if ($('startBtn')) $('startBtn').onclick = startPerform;
     if ($('anotherBtn')) $('anotherBtn').onclick = () => { // decision 19: the rotation moves on by the exercises the build on screen used
       if (S.stale || !S.result) return;
@@ -618,6 +643,8 @@
     else if (st.kind === 'work' && st.round) b += '<p>Round ' + st.round + ' of ' + st.ofRounds + ' · station ' + st.station + ' of ' + st.ofStations + (st.perSide ? ' · switch sides halfway' : '') + '</p>' + (st.effort ? '<p class="hint">' + esc(st.effort) + '</p>' : '');
     else if (st.kind === 'rest') b += '<p>' + esc(st.text || (P.steps[P.i + 1] ? 'then ' + P.steps[P.i + 1].name : '')) + '</p>';
     else if (st.text) b += '<p>' + esc(st.text) + '</p>';
+    const picName = st.exercise || ((st.kind === 'timed' || st.kind === 'work') ? st.name : null); // pictures (0.8.0): on every exercise step, not on rests or change-overs
+    if (picName) b += photosHtml(picName);
     if (st.cue) b += '<p class="hint">' + esc(st.cue) + '</p>';
     if (lt) b += '<p class="hint">Last time, ' + esc(E.longDate(lt.date)) + ': ' + esc(lt.text) + '</p>';
     if (perf.sets) b += '<p class="hint">Done so far: ' + perf.sets + ' set' + (perf.sets === 1 ? '' : 's') + (val(perf.reps) !== '' ? ' × ' + perf.reps : '') + (val(perf.load) !== '' ? ' at ' + perf.load + ' ' + perf.unit : '') + '</p>';
@@ -902,6 +929,46 @@
     const k = new Set(ST.sessions.map(s => s.row_id)).size;
     $('sessInfo').textContent = 'Session record: ' + n + ' exercise row' + (n === 1 ? '' : 's') + (n ? ' across ' + entries(k) : '') + (n && linked < n ? '; ' + (n - linked) + ' not linked to an entry' : '') + '. Download it with the log; a file exported from this app restores it.';
   }
+  /* Exercise pictures (0.8.0): bundled with the app, stored on the phone for offline use on request, or quietly after load when there is signal and
+     the phone is not in data-saver mode. The count comes from the cache itself; nothing is assumed. */
+  const PIC_CACHE = 'workout-builder-' + E.APP_VERSION;
+  const picPath = f => 'img/' + f;
+  async function storedPics() {
+    try {
+      const c = await caches.open(PIC_CACHE), keys = await c.keys();
+      return new Set(keys.map(r => new URL(r.url).pathname).filter(p => /\/img\/\d{3}-(start|end)\.jpg$/.test(p)).map(p => 'img/' + p.slice(p.lastIndexOf('/') + 1)));
+    } catch (e) { return null; }
+  }
+  let picsRun = null;
+  async function renderPics() {
+    const el = $('picsInfo'); if (!el) return;
+    const n = PHOTOS.size, ex = LIB.filter(r => r.photo).length;
+    const base = n + ' pictures for ' + ex + ' of the ' + LIB.length + ' exercises: the start and the end of each move, generated by an image model from the team\'s descriptions on 28 November 2026 and checked against them. No qualified professional has reviewed them. An illustration of the move, never a target.';
+    const s = await storedPics();
+    el.textContent = base + ' ' + (s === null ? 'This browser cannot keep them for offline use.' : 'Kept on this phone for offline use: ' + s.size + ' of ' + n + '.' + (picsRun ? ' Storing now…' : ''));
+    const b = $('picsStoreBtn'); if (b) b.hidden = s === null || s.size >= n || !!picsRun;
+  }
+  function storePics(quiet) {
+    if (picsRun) return picsRun;
+    picsRun = (async () => {
+      try {
+        const c = await caches.open(PIC_CACHE), have = (await storedPics()) || new Set();
+        const todo = Array.from(PHOTOS).map(picPath).filter(p => !have.has(p));
+        let done = 0;
+        const worker = async () => {
+          while (todo.length) {
+            const p = todo.shift();
+            try { const res = await fetch(p, { cache: 'no-store' }); if (res.ok) await c.put(p, res); } catch (e) { /* no signal: it is tried again next time */ }
+            done++; if (!quiet && done % 10 === 0) renderPics();
+          }
+        };
+        await Promise.all([worker(), worker()]);
+      } catch (e) { /* storage unavailable: the pictures still load when there is signal */ }
+      picsRun = null; renderPics();
+    })();
+    return picsRun;
+  }
+  $('picsStoreBtn').onclick = () => { storePics(false); renderPics(); };
   $('downloadSessBtn').onclick = () => { const { csv, name } = sessFile(); downloadBlob(csv, name); markBackup(); toast('Download started: ' + name); };
   $('importSessBtn').onclick = () => { $('importSessFile').value = ''; $('importSessFile').click(); };
   $('importSessFile').onchange = async () => {
@@ -994,6 +1061,8 @@
     $('reloadBtn').onclick = () => location.reload();
     const offlineNote = () => { if (navigator.serviceWorker.controller) $('footer').textContent += ' · offline copy ready'; };
     if (navigator.serviceWorker.controller) offlineNote(); else navigator.serviceWorker.addEventListener('controllerchange', offlineNote, { once: true });
+    // The pictures (0.8.0) are stored quietly once the worker is in place, when there is signal and the phone is not saving data; the You screen shows the count.
+    navigator.serviceWorker.ready.then(() => { if (navigator.onLine && !(navigator.connection && navigator.connection.saveData)) setTimeout(() => storePics(true), 4000); }).catch(() => {});
   }
 
   renderGoal(); renderSelectors(); renderBuild(); renderResult(); renderLog(); renderBackup(); // renderResult: an offered build is on screen from the start
