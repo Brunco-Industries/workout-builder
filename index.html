@@ -78,6 +78,7 @@
   .block li:last-child{border-bottom:0}
   .block ul li>.nm{flex:1 1 auto}
   .block ul li>.tx{white-space:nowrap}
+  .block ul li>.of{flex-basis:100%;width:100%;color:var(--muted);font-size:.82rem;margin-top:-2px}
   /* pictures (0.8.0): start and end side by side, under the exercise line or on the step */
   .photos{display:flex;gap:6px;margin:6px 0 4px;flex-basis:100%;width:100%}
   .photos figure{margin:0;flex:1 1 0;min-width:0}
@@ -233,9 +234,9 @@
     return '<div class="photos">' + (p.start ? fig(p.start, both ? 'Start' : 'Position') : '') + (p.end ? fig(p.end, 'End') : '') + '</div>';
   }
   /* The description (0.8.1): how the move is performed, from the library's how_to column, which Stephen reviewed on 2026-11-29; folded under a "How to perform" line so a step stays short. */
-  function howToHtml(name) {
+  function howToHtml(name, label) { // label (1.0.1): names the exercise when the step is about another row, as the warm-up's ramp-up is
     const row = E.findRow(LIB, name); if (!row || !row.howTo) return '';
-    return '<details class="howto"><summary>How to perform</summary><p>' + esc(row.howTo) + '</p></details>';
+    return '<details class="howto"><summary>' + esc(label || 'How to perform') + '</summary><p>' + esc(row.howTo) + '</p></details>';
   }
 
   /* ---------- the record: localStorage, one key; nothing leaves the phone ---------- */
@@ -483,7 +484,10 @@
   $('buildBtn').onclick = () => buildNow(null);
   $('templateBtn').onclick = () => { const tpl = S.sel.focus ? E.lastSessionTemplate(ST.log, ST.sessions, S.sel.focus) : null; if (tpl) buildNow({ names: tpl.exercises, date: tpl.date, rowId: tpl.rowId, type: tpl.type }); };
 
-  const list = items => '<ul>' + items.map(i => '<li><span class="nm">' + esc(i.name) + '</span><span class="tx">' + esc(i.text) + '</span>' + (S.pics ? photosHtml(i.name) + howToHtml(i.name) : '') + '</li>').join('') + '</ul>';
+  /* The warm-up's ramp-up item carries `of`, the first main exercise (1.0.1): the line names it and, with the pictures on, shows that exercise's pictures and description after its own. */
+  const list = items => '<ul>' + items.map(i => '<li><span class="nm">' + esc(i.name) + '</span><span class="tx">' + esc(i.text) + '</span>' +
+    (i.of ? '<small class="of">First exercise: ' + esc(i.of) + '</small>' : '') +
+    (S.pics ? photosHtml(i.of || i.name) + howToHtml(i.name) + (i.of ? howToHtml(i.of, 'How to perform ' + i.of) : '') : '') + '</li>').join('') + '</ul>';
   function renderResult() {
     const el = $('resultArea');
     if (!S.result) { el.innerHTML = ''; return; }
@@ -651,10 +655,12 @@
     else if (st.kind === 'work' && st.round) b += '<p>Round ' + st.round + ' of ' + st.ofRounds + ' · station ' + st.station + ' of ' + st.ofStations + (st.perSide ? ' · switch sides halfway' : '') + '</p>' + (st.effort ? '<p class="hint">' + esc(st.effort) + '</p>' : '');
     else if (st.kind === 'rest') b += '<p>' + esc(st.text || (P.steps[P.i + 1] ? 'then ' + P.steps[P.i + 1].name : '')) + '</p>';
     else if (st.text) b += '<p>' + esc(st.text) + '</p>';
+    if (st.kind === 'timed' && st.exercise) b += '<p>First exercise: <b>' + esc(st.exercise) + '</b></p>'; // the warm-up's ramp-up (1.0.1): the exercise it means; its pictures and description follow
     const picName = st.exercise || ((st.kind === 'timed' || st.kind === 'work') ? st.name : null); // pictures (0.8.0): on every exercise step, not on rests or change-overs
     if (picName) b += photosHtml(picName);
     if (st.cue) b += '<p class="hint">' + esc(st.cue) + '</p>';
-    if (picName) b += howToHtml(picName); // the description (0.8.1), folded under the cue
+    if (picName && picName !== st.name) b += howToHtml(st.name); // the step's own row first (how to do the ramp-up sets), then the exercise it names
+    if (picName) b += howToHtml(picName, picName !== st.name ? 'How to perform ' + picName : undefined); // the description (0.8.1), folded under the cue
     if (lt) b += '<p class="hint">Last time, ' + esc(E.longDate(lt.date)) + ': ' + esc(lt.text) + '</p>';
     if (perf.sets) b += '<p class="hint">Done so far: ' + perf.sets + ' set' + (perf.sets === 1 ? '' : 's') + (val(perf.reps) !== '' ? ' × ' + perf.reps : '') + (val(perf.load) !== '' ? ' at ' + perf.load + ' ' + perf.unit : '') + '</p>';
     if (st.seconds) b += '<div class="timer' + (T.over || T.remaining === 0 ? ' over' : '') + '" id="timerBox">' + mmss(T.remaining) + '</div>' +

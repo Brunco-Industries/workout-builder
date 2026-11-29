@@ -419,6 +419,25 @@
     return { n, bad, notes, texts, samples };
   };
   const X1 = sweep('default machines', k => (E.DEFAULT_MACHINES[k] || []).slice());
+  await check('U35', 'the warm-up ramp-up names the first exercise (1.0.1, Stephen\'s report of 2026-11-29): in every strength and power build the "Light ramp-up sets of first exercise" item carries the first main exercise as `of`, the text names it and its PERFORM step carries that exercise, so the screen shows its pictures and description; a swap of the first exercise follows; an Endurance build has no ramp-up item; the audit flags a wrong name', 'every ramp-up item names the first main exercise, its step too; text names it; swap follows; endurance: no ramp-up item; a wrong name is flagged; audit clean', () => {
+    const RAMP = 'Light ramp-up sets of first exercise';
+    let builds = 0, noOf = 0, off = 0, stepOff = 0;
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(eq => E.FOCUS.filter(f => f.key !== 'cardio').forEach(f => ['strength', 'power'].forEach(ty => {
+      const w = E.buildWorkout(lib, sel(t, eq.key, f.key, ty), [], TODAY), rp = w.warmup.find(i => i.name === RAMP);
+      if (!rp) return; builds++;
+      if (!rp.of) noOf++; else if (rp.of !== w.main.items[0].name) off++;
+      const st = E.performSteps(w, lib).find(s => s.name === RAMP); if (!st || st.kind !== 'timed' || st.exercise !== rp.of) stepOff++;
+    }))));
+    const w = E.buildWorkout(lib, sel(60, 'full-gym', 'lower', 'strength'), [], TODAY), first = w.main.items[0].name, rp = w.warmup.find(i => i.name === RAMP);
+    const textNames = w.text.indexOf(RAMP + ' · 1 min · first exercise: ' + first) >= 0;
+    const sw = E.swapExercise(lib, JSON.parse(JSON.stringify(w)), first), rp2 = sw && sw.warmup.find(i => i.name === RAMP);
+    const swapFollows = !!(sw && rp2 && sw.main.items[0].name !== first && rp2.of === sw.main.items[0].name && E.audit(sw, lib).length === 0);
+    const e = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'endurance'), [], TODAY), noRamp = !e.warmup.some(i => i.name === RAMP);
+    const bad = JSON.parse(JSON.stringify(w)); bad.warmup.find(i => i.name === RAMP).of = 'Plank';
+    const flagged = E.audit(bad, lib).some(x => /warm-up ramp-up names "Plank"/.test(x)), clean = E.audit(w, lib).length === 0;
+    return { actual: builds + ' builds with the item; ' + noOf + ' without a name; ' + off + ' naming another row; ' + stepOff + ' steps off; 60 · Full gym · Lower · Strength names "' + (rp && rp.of) + '", text ' + (textNames ? 'names it' : 'DOES NOT name it') + '; swap → "' + (rp2 && rp2.of) + '" ' + (swapFollows ? 'follows' : 'DOES NOT follow') + '; endurance ' + (noRamp ? 'has no ramp-up item' : 'HAS one') + '; wrong name ' + (flagged ? 'flagged' : 'NOT flagged') + '; audit ' + (clean ? 'clean' : 'NOT clean'),
+      pass: builds > 0 && noOf === 0 && off === 0 && stepOff === 0 && textNames && swapFollows && noRamp && flagged && clean };
+  });
   await check('C13', 'Exhaustive: 22 times × 5 equipment × 5 focus × 3 types, default machines', '1,650 combinations: blocks sum, core ≥ minimum, zero equipment violations, no repeats', () => ({
     actual: X1.n + ' built; ' + X1.bad + ' with violations; ' + X1.notes + ' carry a note' + (X1.samples.length ? '; e.g. ' + X1.samples.join(' || ') : ''), pass: X1.n === 1650 && X1.bad === 0
   }));

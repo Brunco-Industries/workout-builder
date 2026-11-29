@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.0.0'; // version 2 declared complete by Stephen on 2026-11-29: the same app as 0.8.3 (a timer at zero waits for his tap), relabelled
+  const APP_VERSION = '1.0.1'; // first fix after version 2 complete (1.0.0, 2026-11-29): the warm-up's ramp-up names the first exercise, with its pictures and description (Stephen's report of 2026-11-29)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -782,6 +782,13 @@
     if (sum < w && items.length) { items[0].minutes += w - sum; items[0].text = items[0].minutes + ' min'; } // only if the library lost its mobility rows
     return items;
   }
+  /* The warm-up's "Light ramp-up sets of first exercise" names the exercise it means (1.0.1, Stephen's report of 2026-11-29): the first row of the
+     main block, where his first set will be. The item carries it as `of`; the text and the screen name it, and the step shows that exercise's
+     pictures and description. Called after the main block is built and again after a swap. */
+  function nameRampUp(warmup, main) {
+    const rp = warmup.find(i => i.name === RAMP_UP);
+    if (rp) { if (main.items.length) rp.of = main.items[0].name; else delete rp.of; }
+  }
 
   /* ---------- the workout ---------- */
   /* ---------- the main block as segments (workout-rules.md §8, decision 4 of 2026-11-12) ---------- */
@@ -888,6 +895,7 @@
     const stretch = stretchBlock(ctx, b.cooldown - core.minutes, used);
     stretch.forEach(i => used.add(i.name));
     const warmup = warmupBlock(ctx, b.warmup, type, used);
+    nameRampUp(warmup, main);
     const w = {
       version: APP_VERSION, specVersion: SPEC_VERSION, date: today, startOffset, rotationStart: tpl ? null : ctx.start, template: tplInfo, // a template build records no rotation start
       selections: { time: sel.time, equipment: sel.equipment, machines: (sel.machines || []).slice(), focus: sel.focus, type: sel.type },
@@ -914,7 +922,7 @@
     L.push(w.header.equipment + (w.header.showsMachines ? (w.header.machines.length ? ' · machines: ' + w.header.machines.map(m => (MACHINE_LABELS[m] || m).toLowerCase()).join(', ') : ' · no machines ticked') : ''));
     w.notes.forEach(n => L.push('Note: ' + n));
     L.push('Warm-up · ' + w.blocks.warmup + ' min');
-    w.warmup.forEach(i => L.push('  ' + i.name + ' · ' + i.text));
+    w.warmup.forEach(i => L.push('  ' + i.name + ' · ' + i.text + (i.of ? ' · first exercise: ' + i.of : '')));
     L.push('Main block · ' + w.blocks.main + ' min');
     (w.main.segments || [w.main]).forEach(s => {
       L.push('  ' + s.intro);
@@ -961,6 +969,7 @@
     if (seg.kind === 'cardio') seg.alternatives = base.filter(r => r.name !== next.name).map(r => r.name);
     w.main.items = [].concat.apply([], segs.map(s => s.items));
     w.main.used = w.main.items.map(i => i.name);
+    nameRampUp(w.warmup, w.main); // a swap of the first exercise renames the warm-up's ramp-up (1.0.1)
     if (segs.length === 1 && seg.kind === 'cardio') w.main.alternatives = seg.alternatives;
     w.swaps = (w.swaps || []).concat([{ from: old, to: next.name }]);
     w.text = workoutText(w);
@@ -999,7 +1008,8 @@
     const steps = [], c = TIMING.endurance, cd = TIMING.cardio, cc = TIMING.coolDownCore;
     const cueOf = name => { const r = findRow(library, name); return r ? r.cue : ''; };
     const push = s => { s.index = steps.length; steps.push(s); };
-    (w.warmup || []).forEach(i => push({ kind: 'timed', block: 'Warm-up', name: i.name, seconds: i.minutes * 60, text: i.text, cue: cueOf(i.name) }));
+    (w.warmup || []).forEach(i => push(Object.assign({ kind: 'timed', block: 'Warm-up', name: i.name, seconds: i.minutes * 60, text: i.text, cue: cueOf(i.name) },
+      i.of ? { exercise: i.of } : {}))); // the ramp-up item names the first main exercise (1.0.1): the step carries it, so the screen shows its pictures, description and last time
     const segs = w.main.segments || [w.main];
     segs.forEach(s => {
       const label = 'Main block' + (segs.length > 1 ? ' · ' + typeLabel(s.type) : '');
@@ -1075,6 +1085,8 @@
     [].concat(w.warmup, w.main.items, w.cooldown.stretch).forEach(i => { if (seen.has(i.name)) v.push('"' + i.name + '" repeats'); seen.add(i.name); });
     const coreRepeats = w.cooldown.core.items.filter(i => seen.has(i.name));
     if (coreRepeats.length && !w.notes.some(n => /cool-down core repeats/.test(n))) v.push('cool-down core repeats without saying so');
+    const rp = w.warmup.find(i => i.name === RAMP_UP); // 1.0.1: the warm-up's ramp-up item names the first main exercise
+    if (rp && w.main.items.length && rp.of !== w.main.items[0].name) v.push('the warm-up ramp-up names "' + (rp.of || 'no exercise') + '", not the first main exercise "' + w.main.items[0].name + '"');
     w.cooldown.core.items.forEach(i => { const row = findRow(library, i.name); if (row && !row.cooldownOk) v.push('"' + i.name + '" is flagged cooldown: no'); });
     if (WEIGHT_RE.test(w.text)) v.push('a weight is stated');
     if (PUSH_THROUGH_RE.test(w.text)) v.push('"push through" language');

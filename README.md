@@ -1,6 +1,6 @@
 # Workout builder
 
-A one-person workout builder built for BUS 860 Managing Intelligence (Alberta School of Business EMBA). Version 2, declared complete at 1.0.0 on 29 November 2026.
+A one-person workout builder built for BUS 860 Managing Intelligence (Alberta School of Business EMBA). Version 2, declared complete at 1.0.0 on 29 November 2026; fixes from his use follow as 1.0.x.
 Pick time, equipment, focus and type; get a workout whose blocks add up exactly and that always ends with core; log it as done, shortened, swapped or skipped.
 
 - Static web app: `index.html`, `engine.js` (the fixed procedures), `library.js` (the exercise library, embedded), `photos.js` and `img/` (the exercise pictures, 305 files at 800 pixels wide), `sw.js` and `manifest.webmanifest` (offline use, home screen), `tests.html` (the checks).
