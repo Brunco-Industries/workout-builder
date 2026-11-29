@@ -563,7 +563,7 @@
   }
 
   /* ---------- story 4, PERFORM: one step at a time; the timers run the rests and intervals; what he enters is his ---------- */
-  const T = { id: null, endsAt: 0, remaining: 0, paused: false };
+  const T = { id: null, endsAt: 0, remaining: 0, paused: false, over: false }; // over: the timer reached zero and the step waits for his tap (0.8.3)
   let AC = null, wakeLock = null;
   function initAudio() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } }
   function beep(n) {
@@ -582,18 +582,20 @@
   function releaseWake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* already released */ } wakeLock = null; }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.perf) { keepAwake(); tick(); } });
   const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  function startTimer(seconds) { clearInterval(T.id); T.paused = false; T.remaining = seconds; T.endsAt = Date.now() + seconds * 1000; T.id = setInterval(tick, 250); }
-  function stopTimer() { clearInterval(T.id); T.id = null; T.remaining = 0; T.paused = false; }
+  function startTimer(seconds) { clearInterval(T.id); T.paused = false; T.over = false; T.remaining = seconds; T.endsAt = Date.now() + seconds * 1000; T.id = setInterval(tick, 250); }
+  function stopTimer() { clearInterval(T.id); T.id = null; T.remaining = 0; T.paused = false; T.over = false; }
   function tick() {
     if (!S.perf || T.paused || !T.id) return;
     const left = Math.max(0, Math.ceil((T.endsAt - Date.now()) / 1000));
     if (left !== T.remaining) { T.remaining = left; const box = $('timerBox'); if (box) box.textContent = mmss(left); }
-    if (left === 0) { clearInterval(T.id); T.id = null; beep(2); vibrate(); timerEnded(); }
+    if (left === 0) { clearInterval(T.id); T.id = null; T.over = true; beep(2); vibrate(); timerEnded(); }
   }
+  /* At zero the step waits (0.8.3, Stephen's decision of 2026-11-29): the sound and the vibration mark the end, the screen shows Next, and nothing
+     moves until he taps it, so he can change area between exercises. A station or interval he let run still counts as done. */
   function timerEnded() {
     const P = S.perf, st = P.steps[P.i];
-    if (st.kind === 'work' && st.exercise) { const p = perfOf(st.exercise); p.sets = (p.sets || 0) + 1; } // a timed station or interval he let run counts as done
-    gotoStep(P.i + 1);
+    if (st.kind === 'work' && st.exercise) { const p = perfOf(st.exercise); p.sets = (p.sets || 0) + 1; }
+    persistPerform(); renderPerform();
   }
   const perfOf = name => { const P = S.perf; if (!P.performed[name]) P.performed[name] = {}; return P.performed[name]; };
   function persistPerform() { if (ST.pending && S.perf) { ST.pending.perform = { i: S.perf.i, performed: S.perf.performed, unit: S.perf.unit }; saveState(true); } }
@@ -655,13 +657,15 @@
     if (picName) b += howToHtml(picName); // the description (0.8.1), folded under the cue
     if (lt) b += '<p class="hint">Last time, ' + esc(E.longDate(lt.date)) + ': ' + esc(lt.text) + '</p>';
     if (perf.sets) b += '<p class="hint">Done so far: ' + perf.sets + ' set' + (perf.sets === 1 ? '' : 's') + (val(perf.reps) !== '' ? ' × ' + perf.reps : '') + (val(perf.load) !== '' ? ' at ' + perf.load + ' ' + perf.unit : '') + '</p>';
-    if (st.seconds) b += '<div class="timer' + (T.remaining === 0 ? ' over' : '') + '" id="timerBox">' + mmss(T.remaining) + '</div>';
+    if (st.seconds) b += '<div class="timer' + (T.over || T.remaining === 0 ? ' over' : '') + '" id="timerBox">' + mmss(T.remaining) + '</div>' +
+      (T.over ? '<p class="hint">Time is up. Take the time you need; the next step starts when you tap Next.</p>' : '');
     if (st.kind === 'set') b += '<div class="field"><label for="pReps" class="lbl">Reps done</label><input id="pReps" type="number" inputmode="numeric" min="0" placeholder="optional" value="' + esc(val(perf.reps)) + '"></div>' +
       '<div class="field"><label for="pLoad" class="lbl">Load</label><input id="pLoad" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional" value="' + esc(val(perf.load)) + '"><button type="button" class="chip" id="pUnit" aria-label="Unit">' + esc(P.unit) + '</button></div>';
     if (st.exercise && (st.kind === 'set' || st.kind === 'work')) b += '<div class="row"><span class="lbl">How was it? (optional)</span><div class="chips" id="pFeel"></div></div>';
     b += '<div class="ctl">';
     if (st.kind === 'set') b += '<button type="button" class="btn" id="pDone">Done set</button>';
-    if (st.seconds) b += '<button type="button" class="btn ghost" id="pPause">' + (T.paused ? 'Resume' : 'Pause') + '</button><button type="button" class="btn ghost" id="pNext">' + (st.kind === 'work' ? 'Done early' : 'Skip this') + '</button>';
+    if (st.seconds && T.over) { const nx = P.steps[P.i + 1]; b += '<button type="button" class="btn" id="pGo">Next' + (nx && nx.kind !== 'done' ? ': ' + esc(nx.name) : '') + '</button>'; }
+    else if (st.seconds) b += '<button type="button" class="btn ghost" id="pPause">' + (T.paused ? 'Resume' : 'Pause') + '</button><button type="button" class="btn ghost" id="pNext">' + (st.kind === 'work' ? 'Done early' : 'Skip this') + '</button>';
     if (st.exercise && (st.kind === 'set' || st.kind === 'work' || st.kind === 'rampup')) b += '<button type="button" class="btn ghost" id="pSkipEx">Skip this exercise</button>';
     b += '<div class="logbar" style="grid-template-columns:1fr 1fr"><button type="button" id="pBack"' + (P.i === 0 ? ' disabled' : '') + '>Back</button><button type="button" id="pStop">Stop and log</button></div></div>';
     v.innerHTML = '<div class="card perf">' + b + '</div>';
@@ -676,6 +680,7 @@
       renderPerform();
     };
     if ($('pNext')) $('pNext').onclick = () => { if (st.kind === 'work' && st.exercise) { const p = perfOf(st.exercise); p.sets = (p.sets || 0) + 1; } gotoStep(P.i + 1); };
+    if ($('pGo')) $('pGo').onclick = () => gotoStep(P.i + 1); // the timer has ended and he is ready to move on
     if ($('pSkipEx')) $('pSkipEx').onclick = () => { const p = perfOf(st.exercise); p.skipped = true; gotoStep(P.i + 1); };
     $('pBack').onclick = () => gotoStep(P.i - 1);
     $('pStop').onclick = () => { if ($('pReps')) readInputs(); finishPerform('Stopped. Log it below: Shortened if you did less than built.'); };

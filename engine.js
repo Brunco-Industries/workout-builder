@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '0.8.2'; // the standing safety line removed from every workout on Stephen's instruction (2026-11-29); the check-in's pain response stays
+  const APP_VERSION = '0.8.3'; // a timer at zero waits for his tap (Stephen's decision, 2026-11-29); nothing advances on its own
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
