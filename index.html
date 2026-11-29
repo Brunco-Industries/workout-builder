@@ -93,7 +93,6 @@
   .small{font-size:.86rem;color:var(--muted);margin:6px 0 0}
   .core{background:var(--core);border-radius:10px;padding:8px 10px;margin-top:8px}
   .check{font-weight:700;margin:8px 0 2px}
-  .safety{font-size:.9rem;background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:8px 10px;margin:8px 0}
   .meta{font-size:.95rem;margin:8px 0;display:grid;gap:4px}
   /* log */
   #logArea.sticky{position:sticky;bottom:0;z-index:2} /* sticks within #session, so the bar stays in view while the workout scrolls */
@@ -520,7 +519,6 @@
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
       '<section class="block"><h4>Cool-down <span class="min">' + b.cooldown + ' min</span></h4>' + list(w.cooldown.stretch) +
         '<div class="core"><h5>Core <span class="min">' + w.cooldown.core.minutes + ' min</span></h5>' + list(w.cooldown.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.cooldown.core.tail) + '</p></div></section>' +
-      '<p class="safety">' + esc(w.safety) + '</p>' +
       (S.stale ? '' : '<p><button type="button" class="btn" id="startBtn">' + (ST.pending && ST.pending.perform ? 'Resume the workout (step ' + (ST.pending.perform.i + 1) + ')' : 'Start the workout') + '</button><span class="small">One exercise at a time, with the rests and intervals timed. What you enter is kept with the entry; nothing is assumed.</span></p>') +
       (S.stale || w.template ? '' : '<p><button type="button" class="btn ghost small" id="anotherBtn">Build another</button> <span class="small">Different exercises for the same choices: the rotation moves on by the ' + w.main.items.length + ' used here, and only the workout on screen can be logged.</span></p>') +
       '<div class="meta"><div>Last trained ' + esc(w.header.focus) + ': <b>' + (lt ? esc(E.longDate(lt)) : 'no record yet') + '</b></div>' +

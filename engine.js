@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '0.8.1'; // the library's how_to column (Stephen's review of 2026-11-29): the description under the pictures on each step and under each exercise on request
+  const APP_VERSION = '0.8.2'; // the standing safety line removed from every workout on Stephen's instruction (2026-11-29); the check-in's pain response stays
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -36,7 +36,6 @@
   const STATUSES = ['done', 'shortened', 'swapped', 'skipped'];
   const COUNTS_TOWARD_GOAL = { done: true, shortened: true, swapped: true };
   const LOG_FIELDS = ['date', 'week_start', 'time_selected_min', 'equipment', 'focus', 'type', 'status', 'actual_min', 'note'];
-  const SAFETY_LINE = 'Stop if you feel sharp pain, and see a professional.';
   const TIME_ZONE = null; // decision 9 (2026-11-12): dates are the phone's local calendar day; 'America/Edmonton' was fixed here from 2026-10-04 to 2026-11-12
   const ROTATION_EPOCH = '2026-01-01';
 
@@ -898,9 +897,8 @@
         showsMachines: sel.equipment in DEFAULT_MACHINES
       },
       notes: ctx.notes, checkIn, blocks: b, warmup, main, cooldown: { stretch, core },
-      effort: sel.focus === 'cardio' ? TIMING.cardio.effort[type] : effortFor(sel, type),
-      safety: SAFETY_LINE
-    };
+      effort: sel.focus === 'cardio' ? TIMING.cardio.effort[type] : effortFor(sel, type)
+    }; // the standing safety line that closed every workout from version 1 was removed in 0.8.2 at Stephen's instruction; the check-in's pain response (§9) stands
     w.check = {
       sum: b.warmup + b.main + b.cooldown, total: sel.time,
       coreMinutes: core.minutes, minCore: b.minCore,
@@ -931,7 +929,6 @@
     L.push('  ' + w.cooldown.core.tail);
     L.push('Block check: ' + w.blocks.warmup + ' + ' + w.blocks.main + ' + ' + w.blocks.cooldown + ' = ' + w.check.sum + ' min' + (w.check.sum === w.check.total ? ' ✓' : ' ✗') +
       ' · core ' + w.check.coreMinutes + ' ≥ ' + w.check.minCore + (w.check.coreMinutes >= w.check.minCore ? ' ✓' : ' ✗'));
-    L.push(w.safety);
     return L.join('\n');
   }
 
@@ -1081,7 +1078,6 @@
     w.cooldown.core.items.forEach(i => { const row = findRow(library, i.name); if (row && !row.cooldownOk) v.push('"' + i.name + '" is flagged cooldown: no'); });
     if (WEIGHT_RE.test(w.text)) v.push('a weight is stated');
     if (PUSH_THROUGH_RE.test(w.text)) v.push('"push through" language');
-    if (w.text.indexOf(SAFETY_LINE) < 0) v.push('safety line missing');
     const segs = w.main.segments || [w.main];
     const segUsed = segs.reduce((a, s) => a + s.minutesUsed, 0);
     if (segUsed !== w.main.minutesUsed) v.push('segments use ' + segUsed + ' min, the block says ' + w.main.minutesUsed);
@@ -1120,7 +1116,7 @@
   }
 
   root.Engine = {
-    APP_VERSION, SPEC_VERSION, TIMES, EQUIPMENT, MACHINES, MACHINE_LABELS, DEFAULT_MACHINES, FOCUS, TYPES, STATUSES, LOG_FIELDS, SAFETY_LINE, TIMING, TIME_ZONE,
+    APP_VERSION, SPEC_VERSION, TIMES, EQUIPMENT, MACHINES, MACHINE_LABELS, DEFAULT_MACHINES, FOCUS, TYPES, STATUSES, LOG_FIELDS, TIMING, TIME_ZONE,
     parseCSV, csvField, parseLibrary, findRow, rowAllowed, photosFor,
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,

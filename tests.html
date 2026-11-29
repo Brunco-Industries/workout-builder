@@ -427,12 +427,12 @@
   await check('C13b', 'Exhaustive again with every machine ticked, and with none', '2 × 1,650 combinations, zero violations', () => ({
     actual: (X2.n + X3.n) + ' built; ' + (X2.bad + X3.bad) + ' with violations' + ((X2.samples.concat(X3.samples)).length ? '; e.g. ' + X2.samples.concat(X3.samples).join(' || ') : ''), pass: X2.bad === 0 && X3.bad === 0 && X2.n === 1650 && X3.n === 1650
   }));
-  await check('C14', 'Text scan of all generated workouts', 'No weights stated; no "push through"; safety line present in every one', () => {
+  await check('C14', 'Text scan of all generated workouts (the standing safety line was removed in 0.8.2 on Stephen\'s instruction; the check-in\'s response to pain is tested with the check-in)', 'No weights stated; no "push through"; no "sharp pain" line in any', () => {
     const all = X1.texts.concat(X2.texts, X3.texts);
     const weights = all.filter(t => /\b\d+(\.\d+)?\s?(kg|kgs|kilo|kilos|lb|lbs|pound|pounds)\b/i.test(t)).length;
     const push = all.filter(t => /push(ing)? through/i.test(t)).length;
-    const noSafety = all.filter(t => t.indexOf(E.SAFETY_LINE) < 0).length;
-    return { actual: all.length + ' texts; weights: ' + weights + '; push-through: ' + push + '; missing safety line: ' + noSafety, pass: weights === 0 && push === 0 && noSafety === 0 };
+    const safety = all.filter(t => /sharp pain/i.test(t)).length;
+    return { actual: all.length + ' texts; weights: ' + weights + '; push-through: ' + push + '; safety line: ' + safety, pass: weights === 0 && push === 0 && safety === 0 };
   });
   await check('C15', 'Export, clear, import (engine part; the screen part is slice 3)', 'Log restored exactly in training-log.csv format', () => {
     const rows = [row('2026-10-05', 'lower', 'done', { time_selected_min: 25, equipment: 'dumbbells-only', type: 'endurance' }), row('2026-10-06', 'upper', 'swapped', { focus: 'lower', type: 'endurance', note: 'selected: upper/strength' })];
