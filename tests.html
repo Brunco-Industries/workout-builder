@@ -438,6 +438,21 @@
     return { actual: builds + ' builds with the item; ' + noOf + ' without a name; ' + off + ' naming another row; ' + stepOff + ' steps off; 60 · Full gym · Lower · Strength names "' + (rp && rp.of) + '", text ' + (textNames ? 'names it' : 'DOES NOT name it') + '; swap → "' + (rp2 && rp2.of) + '" ' + (swapFollows ? 'follows' : 'DOES NOT follow') + '; endurance ' + (noRamp ? 'has no ramp-up item' : 'HAS one') + '; wrong name ' + (flagged ? 'flagged' : 'NOT flagged') + '; audit ' + (clean ? 'clean' : 'NOT clean'),
       pass: builds > 0 && noOf === 0 && off === 0 && stepOff === 0 && textNames && swapFollows && noRamp && flagged && clean };
   });
+  await check('U36', 'Back always works (1.0.2, Stephen\'s report of 2026-11-29): shownFrom passes over a skipped exercise\'s later sets and the rests after them going forward; shownBefore walks back over them to the nearest earlier step that is still his, never the step itself, reaches the first step from the last, and is null only at the first', 'forward from the skipped exercise\'s set: a step of another row; Back from the step after its second set: an earlier step of another row, not the same step; walking back from the last step reaches step 1 without a repeat and shows none of the skipped exercise; without skips: before 6 → 5, before 1 → null, out-of-range clamps', () => {
+    const w = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY), st = E.performSteps(w, lib);
+    const firstSet = st.findIndex(s => s.kind === 'set'), ex = st[firstSet].exercise;
+    const performed = {}; performed[ex] = { skipped: true, sets: 1 };
+    const ofEx = k => st[k].exercise === ex || st[k].after === ex;
+    const later = st.filter((s, k) => k > firstSet && ofEx(k)).length;
+    const fwd = E.shownFrom(st, performed, firstSet), fwdOk = fwd > firstSet && !ofEx(fwd);
+    const secondSet = st.findIndex((s, k) => k > firstSet && s.kind === 'set' && s.exercise === ex), next = E.shownFrom(st, performed, secondSet);
+    const back = E.shownBefore(st, performed, next), backOk = back !== null && back < secondSet && !ofEx(back);
+    let k = st.length - 1, visits = 0, stuck = false, shownOfEx = 0;
+    while (k !== 0) { const p = E.shownBefore(st, performed, k); if (p === null || p >= k || ++visits > st.length) { stuck = true; break; } if (ofEx(p)) shownOfEx++; k = p; }
+    const none = {}, plain = E.shownBefore(st, none, 5) === 4 && E.shownBefore(st, none, 0) === null && E.shownFrom(st, none, 3) === 3 && E.shownFrom(st, none, -2) === 0 && E.shownFrom(st, none, 999) === st.length - 1;
+    return { actual: ex + ' skipped after set 1 (' + later + ' later steps of it): forward → step ' + (fwd + 1) + ' "' + st[fwd].name + '"; from step ' + (next + 1) + ' "' + st[next].name + '" Back → ' + (back === null ? 'null' : 'step ' + (back + 1) + ' "' + st[back].name + '"') + '; from step ' + st.length + ' back ' + visits + ' times to step ' + (k + 1) + (stuck ? ' STUCK' : '') + ', ' + shownOfEx + ' of the skipped exercise shown; no skips: ' + (plain ? 'as expected' : 'WRONG'),
+      pass: later > 0 && fwdOk && backOk && !stuck && k === 0 && shownOfEx === 0 && plain };
+  });
   await check('C13', 'Exhaustive: 22 times × 5 equipment × 5 focus × 3 types, default machines', '1,650 combinations: blocks sum, core ≥ minimum, zero equipment violations, no repeats', () => ({
     actual: X1.n + ' built; ' + X1.bad + ' with violations; ' + X1.notes + ' carry a note' + (X1.samples.length ? '; e.g. ' + X1.samples.join(' || ') : ''), pass: X1.n === 1650 && X1.bad === 0
   }));

@@ -620,19 +620,22 @@
   }
   function gotoStep(i, keepTimer) {
     const P = S.perf;
-    if (i < 0) i = 0;
-    while (i < P.steps.length) { // a skipped exercise's later sets, stations and rests are passed over
-      const st = P.steps[i], ex = st.exercise || st.after;
-      if (ex && P.performed[ex] && P.performed[ex].skipped && st.kind !== 'done') { i++; continue; }
-      break;
-    }
-    if (i >= P.steps.length) i = P.steps.length - 1;
+    i = E.shownFrom(P.steps, P.performed, i); // a skipped exercise's later sets, stations and rests are passed over; Back walks the other way with shownBefore (1.0.2)
     const st = P.steps[i];
     if (st.kind === 'done') { finishPerform('Workout complete. Log it below.'); return; }
     if (!(keepTimer && P.i === i && T.id)) { if (st.seconds) startTimer(st.seconds); else stopTimer(); }
     P.i = i;
     persistPerform();
     renderPerform();
+  }
+  /* Back at the first step (1.0.2, Stephen's report of 2026-11-29): out to the built workout, nothing logged and the place kept, so the Start button reads Resume. */
+  function leavePerform() {
+    const P = S.perf; if (!P) return;
+    persistPerform(); stopTimer(); releaseWake();
+    S.performed = P.performed; S.perf = null;
+    showPerform(false);
+    renderResult(); renderLog();
+    toast('Back at the built workout. Nothing logged; Resume continues at step ' + (P.i + 1) + '.');
   }
   function finishPerform(msg) {
     const P = S.perf; if (!P) return;
@@ -673,7 +676,8 @@
     if (st.seconds && T.over) { const nx = P.steps[P.i + 1]; b += '<button type="button" class="btn" id="pGo">Next' + (nx && nx.kind !== 'done' ? ': ' + esc(nx.name) : '') + '</button>'; }
     else if (st.seconds) b += '<button type="button" class="btn ghost" id="pPause">' + (T.paused ? 'Resume' : 'Pause') + '</button><button type="button" class="btn ghost" id="pNext">' + (st.kind === 'work' ? 'Done early' : 'Skip this') + '</button>';
     if (st.exercise && (st.kind === 'set' || st.kind === 'work' || st.kind === 'rampup')) b += '<button type="button" class="btn ghost" id="pSkipEx">Skip this exercise</button>';
-    b += '<div class="logbar" style="grid-template-columns:1fr 1fr"><button type="button" id="pBack"' + (P.i === 0 ? ' disabled' : '') + '>Back</button><button type="button" id="pStop">Stop and log</button></div></div>';
+    const before = E.shownBefore(P.steps, P.performed, P.i); // Back (1.0.2): the nearest earlier step still his, over a skipped exercise's steps; at the first step it leaves for the built workout
+    b += '<div class="logbar" style="grid-template-columns:1fr 1fr"><button type="button" id="pBack">' + (before === null ? 'Back to the built workout' : 'Back') + '</button><button type="button" id="pStop">Stop and log</button></div></div>';
     v.innerHTML = '<div class="card perf">' + b + '</div>';
     const readInputs = () => { const p = perfOf(st.exercise); const r = $('pReps') ? $('pReps').value.trim() : '', l = $('pLoad') ? $('pLoad').value.trim() : '';
       if (r !== '' && /^\d+$/.test(r)) p.reps = Number(r); if (l !== '' && /^\d+(\.\d+)?$/.test(l)) { p.load = Number(l); p.unit = P.unit; } };
@@ -688,7 +692,7 @@
     if ($('pNext')) $('pNext').onclick = () => { if (st.kind === 'work' && st.exercise) { const p = perfOf(st.exercise); p.sets = (p.sets || 0) + 1; } gotoStep(P.i + 1); };
     if ($('pGo')) $('pGo').onclick = () => gotoStep(P.i + 1); // the timer has ended and he is ready to move on
     if ($('pSkipEx')) $('pSkipEx').onclick = () => { const p = perfOf(st.exercise); p.skipped = true; gotoStep(P.i + 1); };
-    $('pBack').onclick = () => gotoStep(P.i - 1);
+    $('pBack').onclick = () => { const k = E.shownBefore(P.steps, P.performed, P.i); if (k === null) leavePerform(); else gotoStep(k); }; // never stuck (1.0.2): back over a skipped exercise's steps, to the first step, then out with the place kept
     $('pStop').onclick = () => { if ($('pReps')) readInputs(); finishPerform('Stopped. Log it below: Shortened if you did less than built.'); };
   }
 

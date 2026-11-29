@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.0.1'; // first fix after version 2 complete (1.0.0, 2026-11-29): the warm-up's ramp-up names the first exercise, with its pictures and description (Stephen's report of 2026-11-29)
+  const APP_VERSION = '1.0.2'; // fixes from use after 1.0.0 (2026-11-29): 1.0.1 the warm-up's ramp-up names the first exercise; 1.0.2 Back always works in the workout (Stephen's reports of 2026-11-29)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -1061,6 +1061,13 @@
     push({ kind: 'done', block: 'Done', name: 'Workout complete' });
     return steps;
   }
+  /* Which steps are shown (1.0.2, Stephen's report of 2026-11-29): a skipped exercise's later sets, stations and the rests after them are passed over
+     in both directions. shownFrom(i) is the step Next, Done or Skip lands on from i (forward); shownBefore(i) is the nearest earlier step still his,
+     where Back lands, or null at the first step. Before 1.0.2 Back walked forward again over a skipped exercise's steps and landed on the step
+     he was on, so he could not go back past a skipped exercise. */
+  const stepShown = (steps, performed, k) => { const st = steps[k], ex = st.exercise || st.after; return st.kind === 'done' || !(ex && performed && performed[ex] && performed[ex].skipped); };
+  function shownFrom(steps, performed, i) { i = Math.max(0, i); while (i < steps.length && !stepShown(steps, performed, i)) i++; return Math.min(i, steps.length - 1); }
+  function shownBefore(steps, performed, i) { for (let k = Math.min(i, steps.length) - 1; k >= 0; k--) if (stepShown(steps, performed, k)) return k; return null; }
 
   /* ---------- audit: the checks a reviewer runs on any generated workout ---------- */
   const WEIGHT_RE = /\b\d+(\.\d+)?\s?(kg|kgs|kilo|kilos|lb|lbs|pound|pounds)\b/i;
@@ -1136,7 +1143,7 @@
     allowedExercises, buildWorkout, workoutText, audit, swapExercise, wholeBodyLift, canPair, loadRank,
     ENERGY, AREAS, SORENESS, FOCUS_AREAS, validateCheckIn, checkInDecision,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
-    performSteps, lastSessionTemplate, templateCandidates,
+    performSteps, shownFrom, shownBefore, lastSessionTemplate, templateCandidates,
     equipLabel, focusLabel, typeLabel
   };
 })(typeof window !== 'undefined' ? window : this);
