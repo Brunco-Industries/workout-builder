@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '0.8.3'; // a timer at zero waits for his tap (Stephen's decision, 2026-11-29); nothing advances on its own
+  const APP_VERSION = '1.0.0'; // version 2 declared complete by Stephen on 2026-11-29: the same app as 0.8.3 (a timer at zero waits for his tap), relabelled
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
