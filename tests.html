@@ -19,7 +19,7 @@
 </head>
 <body>
 <h1>Workout builder — tests</h1>
-<p class="hint">Runs the fixed procedures in <code>engine.js</code> against the embedded library. Fixed "today" values are used so results do not change by the day; the version and run date are recorded per row. Phase 4 case numbers from Stephen's brief are kept as <b>C1–C15</b>; unit checks are <b>U</b>; <b>X</b> is the exhaustive sweep.</p>
+<p class="hint">Runs the fixed procedures in <code>engine.js</code> against the embedded library. Fixed "today" values are used so results do not change by the day; the version and run date are recorded per row. Phase 4 case numbers from Stephen's brief are kept as <b>C1–C15</b>; unit checks are <b>U</b>; <b>X</b> is the exhaustive sweep; <b>S</b> checks drive <code>index.html</code> itself, opened below in test mode (its own storage key, no service worker), so the screen is tested, not only the engine (review H-05).</p>
 <div id="summary" class="sum">Running…</div>
 <table id="t"><thead><tr><th>#</th><th>Case</th><th>Expected</th><th>Actual</th><th>Pass/fail</th><th>Version</th><th>Date</th></tr></thead><tbody></tbody></table>
 <p class="hint">Markdown copy of the table, for <code>governance/verification-cases.md</code>:</p>
@@ -267,9 +267,9 @@
     const ok = !a.includes('Sled push or drag') && !a.some(n => /^Stair climber/.test(n)) && b.includes('Sled push or drag') && b.some(n => /^Stair climber/.test(n));
     return { actual: 'treadmill only: ' + a.join('|') + '; with sled + stair climber: ' + b.join('|'), pass: ok };
   });
-  await check('U7', 'library.js is byte-identical to knowledge/exercise-library.csv', 'identical (when the file is reachable)', async () => {
+  await check('U7', 'library.js is byte-identical to exercise-library.csv, the copy shipped beside the app (written from knowledge/exercise-library.csv by build-library.sh, so the live site runs this check too: review H-05)', 'identical', async () => {
     try {
-      const res = await fetch('../../knowledge/exercise-library.csv', { cache: 'no-store' });
+      const res = await fetch('exercise-library.csv', { cache: 'no-store' });
       if (!res.ok) return { actual: 'not run: file not reachable (HTTP ' + res.status + ')', pass: null };
       const text = (await res.text()).replace(/\r\n/g, '\n');
       const same = text === window.EXERCISE_LIBRARY_CSV.replace(/\r\n/g, '\n');
@@ -473,6 +473,68 @@
     const csv = E.serializeLog(rows); const back = E.parseLog(csv);
     return { actual: (csv.split('\n')[0] === E.LOG_FIELDS.join(',') ? 'header exact; ' : 'HEADER WRONG; ') + (eq(back.rows, rows) ? 'rows equal' : 'rows differ'), pass: csv.split('\n')[0] === E.LOG_FIELDS.join(',') && eq(back.rows, rows) };
   });
+
+  /* ---- screen checks (S, 1.1.0, review H-05): index.html itself, opened in an iframe in test mode (?test=1), which gives it its own storage key,
+     no service worker and no picture store, so a run never touches the record on the phone. Each check drives the page's own buttons and reads what it saved. ---- */
+  const TEST_KEY = 'workout-builder:test';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let frameN = 0;
+  async function openApp(keep) { // a fresh page; keep=true keeps the test record, as a reload does
+    if (!keep) localStorage.removeItem(TEST_KEY);
+    const old = document.getElementById('appFrame'); if (old) old.remove();
+    const f = document.createElement('iframe'); f.id = 'appFrame'; f.title = 'the app under test'; f.style.cssText = 'width:375px;height:640px;border:1px solid #d8d8d1;background:#fff;display:block;margin:8px 0';
+    document.body.appendChild(f);
+    await new Promise(res => { f.onload = res; f.src = 'index.html?test=1&n=' + (++frameN); });
+    await sleep(200);
+    const doc = f.contentDocument, win = f.contentWindow;
+    const $ = id => doc.getElementById(id);
+    const btn = t => Array.from(doc.querySelectorAll('button')).find(b => t instanceof RegExp ? t.test(b.textContent.trim()) : b.textContent.trim() === t) || null;
+    const tap = async t => { const b = (typeof t === 'string' && $(t)) || btn(t); if (!b) throw new Error('no button "' + t + '"'); b.click(); await sleep(150); return b; };
+    const state = () => JSON.parse(localStorage.getItem(TEST_KEY) || 'null');
+    const text = () => doc.body.innerText;
+    const setGoal = async g => { $('goalInput').value = String(g); await tap('goalSave'); };
+    const choose = async (time, equipment, focus, type) => { await tap(String(time)); await tap(E.EQUIPMENT.find(e => e.key === equipment).label); await tap(E.FOCUS.find(x => x.key === focus).label); await tap(E.TYPES.find(x => x.key === type).label); };
+    const importCsv = async (csv, name) => { const dt = new win.DataTransfer(); dt.items.add(new win.File([csv], name || 'test.csv', { type: 'text/csv' })); const inp = $('importFile'); inp.files = dt.files; inp.dispatchEvent(new win.Event('change')); await sleep(300); return $('importArea').innerText; };
+    return { f, win, doc, $, btn, tap, state, text, setGoal, choose, importCsv };
+  }
+  const closeApp = () => { const old = document.getElementById('appFrame'); if (old) old.remove(); localStorage.removeItem(TEST_KEY); };
+  const squash = s => String(s).replace(/\s+/g, ' ').trim();
+  await check('S1', 'SCREEN build and log: with a goal of 3, choose 45 · Full gym · Upper body · Strength, tap Build, then Done', 'title "Upper body · Strength · 45 min"; one log row: done, 45 min, today; one session row per main exercise, all as built; the card says "This week: 1 of 3"', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const title = squash((app.doc.querySelector('.result .title') || {}).textContent || '');
+    const w = app.state().pending && app.state().pending.result;
+    await app.tap('Done');
+    const s = app.state(), r = s.log[0] || {}, rows = s.sessions.filter(x => x.row_id === r.id), card = app.$('logArea').innerText;
+    const ok = title === 'Upper body · Strength · 45 min' && s.log.length === 1 && r.status === 'done' && r.time_selected_min === 45 && r.date === E.todayIn() && !!w && rows.length === w.main.items.length && rows.every(x => x.done_sets === '' && x.skipped === 'no') && /This week: 1 of 3/.test(card);
+    return { actual: 'title "' + title + '"; log ' + s.log.length + ' row (' + r.status + ', ' + r.time_selected_min + ' min, ' + r.date + '); ' + rows.length + ' session rows for ' + (w ? w.main.items.length : '?') + ' exercises; card "' + (card.match(/This week: [^.]*/) || [''])[0] + '"', pass: ok };
+  });
+  await check('S2', 'SCREEN perform and resume: Start the workout, skip to the first set, tap Done set, then reload the page', 'the set step shows "Set 1 of N"; after Done set the stored record holds 1 set for that exercise and the next step is its rest; after the reload the Start button reads "Resume the workout (step k)" for that step', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const w = app.state().pending.result, steps = E.performSteps(w, lib);
+    await app.tap('Start the workout');
+    let guard = 0; while (steps[app.state().pending.perform.i].kind !== 'set' && guard++ < 20) await app.tap('pNext');
+    const i = app.state().pending.perform.i, ex = steps[i].exercise, shown = app.$('performView').innerText;
+    await app.tap('pDone');
+    const p = app.state().pending.perform, next = steps[p.i];
+    const re = await openApp(true);
+    const start = re.btn(/^(Start|Resume) the workout/), label = start ? start.textContent.trim() : '(no button)';
+    const ok = steps[i].kind === 'set' && /Set 1 of \d+/.test(shown) && !!p.performed[ex] && p.performed[ex].sets === 1 && next.kind === 'rest' && label === 'Resume the workout (step ' + (p.i + 1) + ')';
+    return { actual: 'step ' + (i + 1) + ' "' + ex + '" ' + (/Set 1 of \d+/.test(shown) ? 'shows Set 1' : 'NO "Set 1"') + '; after Done set: ' + JSON.stringify(p.performed[ex]) + ', next step ' + next.kind + '; after reload "' + label + '"', pass: ok };
+  });
+  await check('S3', 'SCREEN import: a two-row log file through Import log, then Replace', 'the card offers 2 entries; after Replace the log holds the 2 rows and the goal strip counts the one dated this week', async () => {
+    const app = await openApp();
+    await app.setGoal(2);
+    const mon = E.mondayOf(E.todayIn());
+    const csv = E.serializeLog([row(mon, 'lower', 'done', { time_selected_min: 45, equipment: 'full-gym' }), row('2026-10-05', 'upper', 'shortened', { actual_min: 22 })]);
+    const offer = await app.importCsv(csv, 'two-rows.csv');
+    await app.tap('importGo');
+    const s = app.state(), strip = squash(app.$('goalArea').innerText);
+    const ok = /holds 2 entries/.test(offer) && s.log.length === 2 && s.log[0].date === mon && /1 of 2/.test(strip);
+    return { actual: 'offer "' + squash(offer).slice(0, 70) + '…"; log ' + s.log.length + ' rows; strip "' + strip.slice(0, 50) + '"', pass: ok };
+  });
+  closeApp();
 
   /* ---- report ---- */
   const tb = document.querySelector('#t tbody');

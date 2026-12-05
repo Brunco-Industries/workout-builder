@@ -219,6 +219,7 @@
 (function () {
   'use strict';
   const E = window.Engine;
+  const TEST = /[?&]test=1(&|$)/.test(location.search); // tests.html opens the page in test mode (1.1.0): its own storage key, no service worker and no picture store, so a test run never touches the record on the phone
   const $ = id => document.getElementById(id);
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let LIB;
@@ -240,7 +241,7 @@
   }
 
   /* ---------- the record: localStorage, one key; nothing leaves the phone ---------- */
-  const KEY = 'workout-builder:v1';
+  const KEY = TEST ? 'workout-builder:test' : 'workout-builder:v1';
   const fresh = () => ({ goal: null, log: [], lastId: null, quarantine: [], setup: null, pending: null, lastBackup: null, sessions: [] });
   /* A built workout that was not logged: its selections and date are kept so it can be offered on the next open. Never logged on its own. */
   function sanitizePending(d) {
@@ -1075,7 +1076,7 @@
   };
 
   /* ---------- offline: the service worker caches the app's own files; a new version shows a reload banner ---------- */
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  if (!TEST && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     const hadController = !!navigator.serviceWorker.controller; // true when an installed copy is already serving this page
     navigator.serviceWorker.register('./sw.js').catch(() => { /* offline cache unavailable; the app still works online */ });
     // The worker takes over as soon as it is installed; when that happens under an already-installed copy, a newer version is running and this page is stale.
