@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.10'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01)
+  const APP_VERSION = '1.1.11'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -435,7 +435,7 @@
   function allowedExercises(library, sel) {
     const base = poolFor(library, sel, sel.focus, sel.type);
     const pool = base.slice(), notes = [];
-    let deliveredType = sel.type;
+    let deliveredType = sel.type, addedEndurance = false;
     const min = sel.focus === 'cardio' ? 1 : 2;
     if (pool.length < min) {
       const head = selectionText(sel) + (base.length ? ' has only one exercise in the library.' : ' has no exercise in the library.');
@@ -448,12 +448,12 @@
         const added = addRows(pool, poolFor(library, sel, sel.focus, 'endurance'));
         if (added.length) {
           if (!hadBase) { deliveredType = 'endurance'; notes.push(head + ' This is ' + focusLabel(sel.focus) + ' · Endurance.'); }
-          else notes.push(head + ' Added ' + focusShort(sel.focus) + ' endurance work.');
+          else { addedEndurance = true; notes.push(head + ' Added ' + focusShort(sel.focus) + ' endurance work.'); }
         }
       }
       if (pool.length < min) notes.push(head + ' Nothing in the library fits; choose other equipment or another focus.');
     }
-    return { base, pool, notes, deliveredType };
+    return { base, pool, notes, deliveredType, addedEndurance };
   }
 
   /* §4 nearest-valid for Total body: when its pool is smaller than the block needs, add upper- and lower-body rows of the same type.
@@ -839,6 +839,7 @@
     let left = main;
     const start = TYPE_ORDER.indexOf(type);
     for (let k = 0; k < TYPE_ORDER.length && left > 0; k++) {
+      if (k > 0 && left > FILLER_CAP_MIN && !ctx.allowMixed) throw new FitError('', { kind: 'mixed', time: ctx.sel.time, type, workMinutes: main - left, left, rows: segments.reduce((a, s) => a + s.items.length, 0), template: !!ctx.template }); // the next type is offered, not applied (1.1.11, review H-08)
       const segType = TYPE_ORDER[(start + k) % TYPE_ORDER.length];
       for (;;) { // one pairs segment per type; circuits repeat while fresh rows remain
         const pool = (segments.length ? poolFor(ctx.library, ctx.sel, ctx.sel.focus, segType) : firstPool).filter(r => !ctx.usedMain.has(r.name));
@@ -878,6 +879,12 @@
     const b = blockMinutes(sel.time);
     const ae = allowedExercises(library, sel);
     const type = ae.deliveredType;
+    /* The type as asked (1.1.11, review H-08): a nearest-valid step that changes the type, or adds endurance rows to it, is offered, not applied; he accepts it with a tap (opts.allowTypeChange). */
+    if ((type !== sel.type || ae.addedEndurance) && !(opts && opts.allowTypeChange)) {
+      const change = type !== sel.type ? focusLabel(sel.focus) + ' · ' + typeLabel(type) : focusLabel(sel.focus) + ' · ' + typeLabel(sel.type) + ' with ' + focusShort(sel.focus) + ' endurance rows added';
+      throw new FitError(selectionText(sel) + (ae.base.length ? ' has only one exercise in the library.' : ' has no exercise in the library.') + ' The app can build ' + change + ' instead. Nothing is changed without your tap.',
+        { kind: 'type', time: sel.time, chosenType: sel.type, deliveredType: type, addedEndurance: !!ae.addedEndurance, offerLabel: 'Build ' + change, template: !!(opts && opts.template) });
+    }
     /* A template (story 6): its exercises, in order, as the first pool; the rotation is off; what the equipment or the type refuses is left out and named. */
     const tpl = opts && opts.template && Array.isArray(opts.template.names) ? opts.template : null;
     let firstPool = ae.pool, tplInfo = null, tplKept = [];
@@ -897,9 +904,24 @@
       tplInfo = { rowId: tpl.rowId || null, date: tpl.date || null, type: tpl.type || type, names: tpl.names.slice(), kept: kept.map(r => r.name), left };
       tplNotes.push('Template: your ' + focusLabel(sel.focus) + ' · ' + typeLabel(tplInfo.type) + ' session' + (tpl.date ? ' of ' + longDate(tpl.date) : '') + ' (' + kept.length + ' exercise' + (kept.length === 1 ? '' : 's') + '); the rotation is off. Swap, add or drop below.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : ''));
     }
-    const ctx = { library, sel, notes: ae.notes.slice().concat(tplNotes), start: tpl ? 0 : rotationStart(log, opts && opts.sessions, sel.focus, today) + startOffset, usedMain: new Set(), mainMinutes: b.main, template: !!tpl };
-    const main = sel.focus === 'cardio' ? composeMain([Object.assign(cardioBlock(ctx, firstPool, b.main, type), { type })], b.main)
-      : fillMain(ctx, firstPool, b.main, type, sel.focus === 'core' ? b.minCore : 0);
+    const ctx = { library, sel, notes: ae.notes.slice().concat(tplNotes), start: tpl ? 0 : rotationStart(log, opts && opts.sessions, sel.focus, today) + startOffset, usedMain: new Set(), mainMinutes: b.main, template: !!tpl, allowMixed: !!(opts && opts.allowMixed) };
+    let main;
+    try {
+      main = sel.focus === 'cardio' ? composeMain([Object.assign(cardioBlock(ctx, firstPool, b.main, type), { type })], b.main)
+        : fillMain(ctx, firstPool, b.main, type, sel.focus === 'core' ? b.minCore : 0);
+    } catch (e) {
+      if (e instanceof FitError && e.fit.kind === 'mixed') { // the mix is offered, not applied (1.1.11, review H-08): the mixed build at this time if it fills within the cap, else the nearest shorter mixed one; and the nearest shorter session of the type alone
+        const f = e.fit;
+        if (!(opts && opts.noFit)) {
+          f.nearestTime = nearestFit(library, sel, log, today, opts);
+          const mixedOpts = Object.assign({}, opts || {}, { allowMixed: true });
+          try { const m = buildWorkout(library, sel, log, today, Object.assign({}, mixedOpts, { noFit: true })); f.mixedType = m.header.type; f.offerLabel = 'Build as ' + m.header.type; }
+          catch (e2) { f.mixedNearest = nearestFit(library, sel, log, today, mixedOpts); if (f.mixedNearest) { try { f.mixedNearestType = buildWorkout(library, Object.assign({}, sel, { time: f.mixedNearest }), log, today, Object.assign({}, mixedOpts, { noFit: true })).header.type; } catch (e3) { f.mixedNearest = null; } } }
+        }
+        e.message = typeLabel(type) + ' rows for ' + focusLabel(sel.focus) + ' under ' + equipLabel(sel.equipment) + ' run out after ' + f.rows + ' exercise' + (f.rows === 1 ? '' : 's') + ': ' + f.workMinutes + ' min of the ' + b.main + '-min main block, ' + f.left + ' min unfilled. Nothing is changed without your tap.';
+      }
+      throw e;
+    }
     if (tpl && sel.focus !== 'cardio') {
       const unused = tplKept.filter(r => !ctx.usedMain.has(r.name)).map(r => r.name);
       if (unused.length) ctx.notes.push('Not used: ' + unused.join(', ') + ' (pairs take an even count, and the time allows ' + Math.floor(b.main / (TIMING[type] || TIMING.strength).roundMinutes) + ' rounds; drop one or add another).');

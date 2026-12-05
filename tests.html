@@ -87,7 +87,7 @@
   await check('U15', 'C2 rest and rounds: strength is 4-min rounds with 90 s rests at 15, 30, 45, 60 and 120 min; power keeps 3 min / 60 s under a 60-min main block and 4 min / 90 s from 60', 'strength 4/90 at every length; power 3/60 at 45, 4/90 at 90', () => {
     const sg = w => w.main.segments[0]; // the first segment carries the selected type
     const s = [15, 30, 45, 60, 120].map(t => { const w = E.buildWorkout(lib, sel(t, 'full-gym', 'lower', 'strength'), [], TODAY); return sg(w).roundMinutes + '/' + (sg(w).items.every(i => / rest 90 s$/.test(i.text)) ? '90' : 'not 90'); });
-    const p45 = E.buildWorkout(lib, sel(45, 'full-gym', 'lower', 'power'), [], TODAY), p90 = E.buildWorkout(lib, sel(90, 'full-gym', 'lower', 'power'), [], TODAY);
+    const PM = { allowMixed: true }, p45 = E.buildWorkout(lib, sel(45, 'full-gym', 'lower', 'power'), [], TODAY, PM), p90 = E.buildWorkout(lib, sel(90, 'full-gym', 'lower', 'power'), [], TODAY, PM); // the first segment carries the power figures; the mix is accepted here (1.1.11)
     const p = [p45, p90].map(w => sg(w).roundMinutes + '/' + (sg(w).items.every(i => / rest (60|90) s$/.test(i.text)) ? i2(w) : 'mixed'));
     function i2(w) { return (/ rest 60 s$/.test(sg(w).items[0].text) ? '60' : '90'); }
     return { actual: 'strength ' + s.join(' · ') + '; power ' + p.join(' · '), pass: s.every(x => x === '4/90') && p[0] === '3/60' && p[1] === '4/90' };
@@ -240,7 +240,7 @@
     const names = ['Barbell back squat', 'Dumbbell Romanian deadlift', 'Dumbbell goblet squat', 'Dumbbell reverse lunge'];
     const sess = names.map((n, i) => ({ date: '2026-10-07', row_id: 'b', order: i + 1, exercise: n, prescribed: '', done_sets: '', done_reps: '', done_time: '', load: '', unit: '', feel: '', skipped: 'no', energy: '', soreness: '', rotation_start: 100 }));
     const tpl = E.lastSessionTemplate(log, sess, 'lower');
-    const T = extra => ({ sessions: sess, template: Object.assign({ names: tpl.exercises, date: tpl.date, rowId: tpl.rowId, type: tpl.type }, extra || {}) });
+    const T = extra => ({ sessions: sess, allowMixed: true, allowTypeChange: true, template: Object.assign({ names: tpl.exercises, date: tpl.date, rowId: tpl.rowId, type: tpl.type }, extra || {}) });
     const w = E.buildWorkout(lib, sel(45, 'full-gym', 'lower', 'strength'), log, TODAY, T());
     const first = w.main.segments[0].items.map(i => i.name), v = E.audit(w, lib);
     const db = E.buildWorkout(lib, sel(45, 'dumbbells-only', 'lower', 'strength'), log, TODAY, T());
@@ -334,8 +334,10 @@
     const allBW = names(w).every(n => E.findRow(lib, n).allowed.includes('BW'));
     return { actual: 'note: ' + (w.notes[0] || 'NONE') + '; all BW: ' + allBW + '; violations: ' + (v.join('; ') || 'none'), pass: /has no exercise/.test(w.notes[0] || '') && allBW && v.length === 0 };
   });
-  await check('C5', 'Bodyweight · Core · Power (15 min)', 'Substitution note shown; delivered as Core · Endurance; only BW exercises; audit clean', () => {
-    const w = E.buildWorkout(lib, sel(15, 'bodyweight-only', 'core', 'power'), [], TODAY); const v = E.audit(w, lib);
+  await check('C5', 'Bodyweight · Core · Power (15 min)', 'Refused as asked, with the offer "Build Core only · Endurance" (1.1.11, review H-08); accepted: substitution note shown; delivered as Core · Endurance; only BW exercises; audit clean', () => {
+    let err = null; try { E.buildWorkout(lib, sel(15, 'bodyweight-only', 'core', 'power'), [], TODAY); } catch (e) { err = e; }
+    if (!(err instanceof E.FitError) || err.fit.kind !== 'type' || err.fit.offerLabel !== 'Build Core only · Endurance') return { actual: 'strict build: ' + (err ? err.name + ' ' + JSON.stringify(err.fit) : 'NOT refused'), pass: false };
+    const w = E.buildWorkout(lib, sel(15, 'bodyweight-only', 'core', 'power'), [], TODAY, { allowTypeChange: true }); const v = E.audit(w, lib);
     const allBW = names(w).every(n => E.findRow(lib, n).allowed.includes('BW'));
     return { actual: 'note: ' + (w.notes[0] || 'NONE') + '; header type: ' + w.header.type + ' (chose ' + w.header.chosenType + '); all BW: ' + allBW + '; violations: ' + (v.join('; ') || 'none'), pass: /Core only · Endurance/.test(w.notes[0] || '') && w.header.typeChanged && allBW && v.length === 0 };
   });
@@ -469,33 +471,44 @@
     return { actual: 'line ' + (has ? 'present and last' : 'MISSING') + '; removal ' + (flagged ? 'flagged' : 'NOT flagged') + '; "maybe" errors ' + refused + '; pain yes → ' + d.action + ' "' + d.line + '", build ' + (threw ? 'throws' : 'DOES NOT throw') + '; pain no → ' + no.action, pass: ok };
   });
 
-  await check('U43', 'the cap on set-up and change-over (1.1.10, review H-01): 120 · Bodyweight only · Upper body · Endurance is refused with what fits and the nearest shorter session; that session builds within 3 min of slack and the audit passes it; the next longer time is refused too; a doctored build over the cap is flagged; noFit skips the search', '56 min would be filler → refused; nearest shorter session builds with ≤ 3 min; +5 refused; audit flags 10 min; noFit → nearest null', () => {
-    const s = sel(120, 'bodyweight-only', 'upper', 'endurance');
-    let err = null; try { E.buildWorkout(lib, s, [], TODAY); } catch (e) { err = e; }
+  await check('U43', 'the cap on set-up and change-over (1.1.10, review H-01): 120 · Bodyweight only · Upper body · Endurance, with the mix accepted (1.1.11), is refused with what fits and the nearest shorter session; that session builds within 3 min of slack and the audit passes it; the next longer time is refused too; a doctored build over the cap is flagged; noFit skips the search', '56 min would be filler → refused; nearest shorter session builds with ≤ 3 min; +5 refused; audit flags 10 min; noFit → nearest null', () => {
+    const s = sel(120, 'bodyweight-only', 'upper', 'endurance'), O = { allowMixed: true }; // the mix accepted (1.1.11): the cap is then the only thing in the way
+    let err = null; try { E.buildWorkout(lib, s, [], TODAY, O); } catch (e) { err = e; }
     const fit = err && err.fit, nt = fit && fit.nearestTime;
-    const w = nt ? E.buildWorkout(lib, Object.assign({}, s, { time: nt }), [], TODAY) : null, slack = w ? w.main.remainder - (w.main.easyMinutes || 0) : null, v = w ? E.audit(w, lib) : ['no build'];
-    let next = null; if (nt && nt + 5 < 120) { try { E.buildWorkout(lib, Object.assign({}, s, { time: nt + 5 }), [], TODAY); next = 'built'; } catch (e) { next = e instanceof E.FitError ? 'refused' : 'ERROR'; } }
+    const w = nt ? E.buildWorkout(lib, Object.assign({}, s, { time: nt }), [], TODAY, O) : null, slack = w ? w.main.remainder - (w.main.easyMinutes || 0) : null, v = w ? E.audit(w, lib) : ['no build'];
+    let next = null; if (nt && nt + 5 < 120) { try { E.buildWorkout(lib, Object.assign({}, s, { time: nt + 5 }), [], TODAY, O); next = 'built'; } catch (e) { next = e instanceof E.FitError ? 'refused' : 'ERROR'; } }
     const ok45 = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY), doctored = JSON.parse(JSON.stringify(ok45)); doctored.main.remainder = 10; doctored.main.minutesUsed = doctored.blocks.main - 10;
     const flagged = E.audit(doctored, lib).some(x => /above the cap/.test(x));
-    let noFit = null; try { E.buildWorkout(lib, s, [], TODAY, { noFit: true }); } catch (e) { noFit = e.fit; }
+    let noFit = null; try { E.buildWorkout(lib, s, [], TODAY, Object.assign({ noFit: true }, O)); } catch (e) { noFit = e.fit; }
     const ok = err instanceof E.FitError && fit.kind === 'fill' && fit.spare === 56 && fit.workMinutes === 44 && !!nt && nt < 120 && slack !== null && slack <= E.FILLER_CAP_MIN && v.length === 0 && (next === 'refused' || next === null) && flagged && noFit && noFit.nearestTime === null && /Only 44 min of work fits/.test(err.message);
     return { actual: (err ? err.name + ': "' + err.message.slice(0, 120) + '…" fit ' + JSON.stringify({ kind: fit.kind, spare: fit.spare, work: fit.workMinutes, nearest: nt }) : 'NO ERROR') + '; nearest builds with ' + slack + ' min slack, violations: ' + (v.join('; ') || 'none') + '; ' + (nt ? (nt + 5) + ' min: ' + next : '') + '; 10 min doctored ' + (flagged ? 'flagged' : 'NOT flagged') + '; noFit nearest ' + (noFit ? JSON.stringify(noFit.nearestTime) : 'n/a'), pass: ok };
   });
 
+  await check('U44', 'a type change or a mix is offered, never applied unasked (1.1.11, review H-08): 40 · Bodyweight only · Upper body · Strength is refused with the mixed offer and the shorter session of the type alone; accepted, it is the mixed build of before; 15 · Bodyweight only · Core only · Strength is refused with the type offer; 30 · Bodyweight only · Upper body · Power (one row) with the endurance-rows offer', 'mixed: rows 2, 20 of 30 min, offer "Build as Strength, then Power", nearest 30; accepted header "Strength, then Power"; 30-min strict single-type; type offer "Build Core only · Endurance"; one-row offer names endurance rows', () => {
+    const s = sel(40, 'bodyweight-only', 'upper', 'strength');
+    let m = null; try { E.buildWorkout(lib, s, [], TODAY); } catch (e) { m = e; }
+    const f = m && m.fit, acc = E.buildWorkout(lib, s, [], TODAY, { allowMixed: true }), strict30 = f && f.nearestTime ? E.buildWorkout(lib, Object.assign({}, s, { time: f.nearestTime }), [], TODAY) : null;
+    let t = null; try { E.buildWorkout(lib, sel(15, 'bodyweight-only', 'core', 'strength'), [], TODAY); } catch (e) { t = e; }
+    let p = null; try { E.buildWorkout(lib, sel(30, 'bodyweight-only', 'upper', 'power'), [], TODAY); } catch (e) { p = e; }
+    const ok = m instanceof E.FitError && f.kind === 'mixed' && f.rows === 2 && f.workMinutes === 20 && f.left === 10 && f.offerLabel === 'Build as Strength, then Power' && f.nearestTime === 30 && acc.header.type === 'Strength, then Power' && acc.header.mixed && !!strict30 && !strict30.header.mixed && strict30.main.types[0] === 'strength' && E.audit(strict30, lib).length === 0 &&
+      t instanceof E.FitError && t.fit.kind === 'type' && t.fit.offerLabel === 'Build Core only · Endurance' && p instanceof E.FitError && p.fit.kind === 'type' && p.fit.addedEndurance && /endurance rows added$/.test(p.fit.offerLabel);
+    return { actual: 'mixed: ' + (m ? m.name + ' ' + JSON.stringify({ kind: f.kind, rows: f.rows, work: f.workMinutes, left: f.left, offer: f.offerLabel, nearest: f.nearestTime }) : 'NOT refused') + '; accepted "' + acc.header.type + '"; nearest strict ' + (strict30 ? strict30.header.type + ' at ' + strict30.selections.time : 'none') + '; type: ' + (t ? JSON.stringify(t.fit.offerLabel) : 'NOT refused') + '; one row: ' + (p ? JSON.stringify(p.fit.offerLabel) : 'NOT refused'), pass: ok };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
-  const follow = (s, opts, depth) => {
+  const follow = (s, opts, depth, first) => {
     const d = depth || 0;
-    try { return { w: E.buildWorkout(lib, s, [], TODAY, opts), steps: d, time: s.time }; }
+    try { return { w: E.buildWorkout(lib, s, [], TODAY, opts), steps: d, time: s.time, first: first || null }; }
     catch (err) {
       if (!(err instanceof E.FitError) || d >= 3) return { error: err };
-      const f = err.fit;
-      if (f.kind === 'fill') return f.nearestTime ? follow(Object.assign({}, s, { time: f.nearestTime }), opts, d + 1) : { none: true, fit: f };
-      return follow(s, Object.assign({}, opts || {}, f.kind === 'type' ? { allowTypeChange: true } : { allowMixed: true }), d + 1);
+      const f = err.fit, k = first || f.kind; // the first question asked: type, mixed or fill
+      if (f.kind === 'fill') return f.nearestTime ? follow(Object.assign({}, s, { time: f.nearestTime }), opts, d + 1, k) : { none: true, fit: f };
+      return follow(s, Object.assign({}, opts || {}, f.kind === 'type' ? { allowTypeChange: true } : { allowMixed: true }), d + 1, k);
     }
   };
   const sweep = (label, machinesFor) => {
-    let n = 0, bad = 0, notes = 0, texts = [], refused = 0, noNearest = 0; const samples = [];
+    let n = 0, bad = 0, notes = 0, texts = [], refused = 0, noNearest = 0; const samples = [], kinds = {}, perEq = {};
     E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
       const s = { time: t, equipment: e.key, focus: f.key, type: ty.key, machines: machinesFor(e.key) };
       n++;
@@ -503,12 +516,12 @@
       if (r.none) { refused++; noNearest++; return; }
       if (r.error) { bad++; if (samples.length < 5) samples.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key + ': ERROR ' + r.error.message); return; }
       const w = r.w, v = E.audit(w, lib);
-      if (r.steps) refused++;
+      if (r.steps) { refused++; kinds[r.first] = (kinds[r.first] || 0) + 1; perEq[e.key] = (perEq[e.key] || 0) + 1; }
       if (w.notes.length) notes++;
       if (v.length) { bad++; if (samples.length < 5) samples.push(r.time + (r.steps ? ' (after ' + r.steps + ' offer' + (r.steps === 1 ? '' : 's') + ' for ' + t + ')' : '') + ' ' + e.key + ' ' + f.key + ' ' + ty.key + ': ' + v.join('; ')); }
       texts.push(w.text);
     }))));
-    return { n, bad, notes, texts, samples, refused, noNearest };
+    return { n, bad, notes, texts, samples, refused, noNearest, kinds, perEq };
   };
   const X1 = sweep('default machines', k => (E.DEFAULT_MACHINES[k] || []).slice());
   await check('U35', 'the warm-up ramp-up names the first exercise (1.0.1, Stephen\'s report of 2026-11-29): in every strength and power build the "Light ramp-up sets of first exercise" item carries the first main exercise as `of`, the text names it and its PERFORM step carries that exercise, so the screen shows its pictures and description; a swap of the first exercise follows; an Endurance build has no ramp-up item; the audit flags a wrong name', 'every ramp-up item names the first main exercise, its step too; text names it; swap follows; endurance: no ramp-up item; a wrong name is flagged; audit clean', () => {
@@ -547,7 +560,7 @@
       pass: later > 0 && fwdOk && backOk && !stuck && k === 0 && shownOfEx === 0 && plain };
   });
   await check('C13', 'Exhaustive: 22 times × 5 equipment × 5 focus × 3 types, default machines', '1,650 combinations: every build sums, core ≥ minimum, zero equipment violations, no repeats, no more than 3 min unfilled; a combination refused as not filling builds clean from the offer the screen makes', () => ({
-    actual: X1.n + ' combinations: ' + (X1.n - X1.refused) + ' built as asked, ' + X1.refused + ' refused and built from the offer (' + X1.noNearest + ' with nothing to offer), ' + X1.bad + ' with violations; ' + X1.notes + ' carry a note' + (X1.samples.length ? '; e.g. ' + X1.samples.join(' || ') : ''), pass: X1.n === 1650 && X1.bad === 0
+    actual: X1.n + ' combinations: ' + (X1.n - X1.refused) + ' built as asked, ' + X1.refused + ' refused and built from the offer (' + X1.noNearest + ' with nothing to offer; first asked: ' + Object.keys(X1.kinds).map(k => k + ' ' + X1.kinds[k]).join(', ') + '; by equipment: ' + Object.keys(X1.perEq).map(k => k + ' ' + X1.perEq[k]).join(', ') + '), ' + X1.bad + ' with violations; ' + X1.notes + ' carry a note' + (X1.samples.length ? '; e.g. ' + X1.samples.join(' || ') : ''), pass: X1.n === 1650 && X1.bad === 0
   }));
   const X2 = sweep('all machines', k => (k in E.DEFAULT_MACHINES) ? E.MACHINES.slice() : []);
   const X3 = sweep('no machines', () => []);
@@ -757,14 +770,32 @@
     const ok = onCard && onStep && /Pain or injury reported/.test(line) && /Stop, and see a professional/.test(card) && nothing;
     return { actual: 'line on the card ' + onCard + ', on the step ' + onStep + '; pain Yes → "' + line.slice(0, 60) + '"; card "' + card.slice(0, 70) + '"; pending ' + (nothing ? 'none' : 'PRESENT'), pass: ok };
   });
-  await check('S13', 'SCREEN a selection that does not fill (1.1.10, review H-01): choose 120 · Bodyweight only · Upper body · Endurance and tap Build, then the offered shorter session', 'the card "Not enough exercises for 120 minutes" with the one-tap offer, nothing built; the tap builds the shorter session, whose main block carries at most 3 min of change-over', async () => {
+  await check('S13', 'SCREEN a selection that does not fill (1.1.10 and 1.1.11, reviews H-01 and H-08): choose 120 · Bodyweight only · Upper body · Endurance and tap Build; take the offer of the longest shorter session that fills as a mix', 'the card "Not enough Endurance exercises for 120 minutes" with a mixed offer at a shorter time and a strict offer, nothing built; after the tap that session is built as a mix, its main block carries at most 3 min of change-over and the time chip follows', async () => {
     const app = await openApp();
     await app.setGoal(3); await app.choose(120, 'bodyweight-only', 'upper', 'endurance'); await app.tap(/^Build the 120/);
-    const card = squash(app.$('resultArea').innerText), nothing = !app.state().pending, offer = app.btn(/^Build the \d+-minute workout instead$/), offered = offer ? Number(/\d+/.exec(offer.textContent)[0]) : null;
+    const card = squash(app.$('resultArea').innerText), nothing = !app.state().pending;
+    const mixed = app.btn(/^Build the \d+-minute workout as /), strict = app.btn(/^Build the \d+-minute Endurance workout$/), offer = mixed || strict, offered = offer ? Number(/\d+/.exec(offer.textContent)[0]) : null;
     if (offer) await app.tap(offer.textContent.trim());
     const w = app.state().pending && app.state().pending.result, title = squash((app.doc.querySelector('.result .title') || {}).textContent || ''), slack = w ? w.main.remainder - (w.main.easyMinutes || 0) : null, timeVal = app.doc.querySelector('#timeChips .val').textContent;
-    const ok = /Not enough exercises for 120 minutes/.test(card) && nothing && !!offer && !!w && w.selections.time === offered && slack <= 3 && timeVal === offered + ' min' && new RegExp(' · ' + offered + ' min$').test(title);
-    return { actual: 'card "' + card.slice(0, 60) + '…", pending ' + (nothing ? 'none' : 'PRESENT') + ', offer "' + (offer ? offer.textContent.trim() : 'NONE') + '"; after the tap: ' + (w ? w.selections.time + ' min built, slack ' + slack + ' min, title "' + title + '", time shows "' + timeVal + '"' : 'nothing built'), pass: ok };
+    const ok = /Not enough Endurance exercises for 120 minutes/.test(card) && nothing && !!mixed && !!strict && !!w && w.selections.time === offered && slack <= 3 && timeVal === offered + ' min' && new RegExp(' · ' + offered + ' min$').test(title) && w.header.mixed;
+    return { actual: 'card "' + card.slice(0, 60) + '…", pending ' + (nothing ? 'none' : 'PRESENT') + '; offers ' + (mixed ? '"' + mixed.textContent.trim() + '"' : 'no mixed') + ' and ' + (strict ? '"' + strict.textContent.trim() + '"' : 'no strict') + '; after the tap: ' + (w ? w.selections.time + ' min built, "' + title + '", slack ' + slack + ' min, time shows "' + timeVal + '"' : 'nothing built'), pass: ok };
+  });
+  await check('S14', 'SCREEN a mix or a type change is offered (1.1.11, review H-08): 40 · Bodyweight only · Upper body · Strength, tap Build, then "Build as Strength, then Power", then Done; then 15 · Core only · Strength, Build, "Build Core only · Endurance", Done', 'the first card offers the mix and the 30-minute Strength workout; accepted, the header reads "Strength, then Power" and the entry keeps type strength with "built as"; the second card offers the type change; accepted, the header reads "Endurance (you chose Strength)" and the entry records endurance with "selected: core/strength"', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'bodyweight-only', 'upper', 'strength'); await app.tap('−5'); await app.tap(/^Build the 40/);
+    const card1 = squash(app.$('resultArea').innerText), has30 = !!app.btn(/^Build the 30-minute Strength workout$/);
+    await app.tap('Build as Strength, then Power');
+    const title1 = squash((app.doc.querySelector('.result .title') || {}).textContent || '');
+    await app.tap('Done');
+    const r1 = app.state().log[0] || {};
+    await app.tap('15'); await app.tap('Core only'); await app.tap(/^Build the 15/);
+    const card2 = squash(app.$('resultArea').innerText);
+    await app.tap('Build Core only · Endurance');
+    const title2 = squash((app.doc.querySelector('.result .title') || {}).textContent || '');
+    await app.tap('Done');
+    const r2 = app.state().log[1] || {};
+    const ok = /Not enough Strength exercises for 40 minutes/.test(card1) && has30 && title1 === 'Upper body · Strength, then Power · 40 min' && r1.type === 'strength' && r1.note === 'built as Strength, then Power' && /No Strength exercises for this selection/.test(card2) && /^Core only · Endurance \(you chose Strength\) · 15 min$/.test(title2) && r2.type === 'endurance' && r2.note === 'selected: core/strength';
+    return { actual: 'card 1 "' + card1.slice(0, 50) + '…", 30-min offer ' + (has30 ? 'present' : 'ABSENT') + '; accepted title "' + title1 + '", entry ' + r1.type + ' "' + r1.note + '"; card 2 "' + card2.slice(0, 45) + '…"; accepted title "' + title2 + '", entry ' + r2.type + ' "' + r2.note + '"', pass: ok };
   });
   closeApp();
 
