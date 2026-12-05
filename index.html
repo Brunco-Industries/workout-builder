@@ -259,7 +259,8 @@
     // A workout in progress (story 4): the step reached, what he entered so far, and his unit; kept only with the stored workout it belongs to.
     const q = d.perform;
     if (p.result && q && typeof q === 'object' && Number.isInteger(q.i) && q.i >= 0 && q.performed && typeof q.performed === 'object') {
-      p.perform = { i: q.i, performed: q.performed, unit: E.UNITS.includes(q.unit) ? q.unit : 'kg' };
+      const done = {}; if (q.done && typeof q.done === 'object') Object.keys(q.done).forEach(k => { if (/^\d+$/.test(k) && q.done[k] === true) done[k] = true; }); // the steps completed, by index (1.1.2)
+      p.perform = { i: q.i, performed: q.performed, unit: E.UNITS.includes(q.unit) ? q.unit : 'kg', done };
     }
     return p;
   }
@@ -599,11 +600,13 @@
      moves until he taps it, so he can change area between exercises. A station or interval he let run still counts as done. */
   function timerEnded() {
     const P = S.perf, st = P.steps[P.i];
-    if (st.kind === 'work' && st.exercise) { const p = perfOf(st.exercise); p.sets = (p.sets || 0) + 1; }
+    if (st.kind === 'work' && st.exercise) markDone(P.i);
     persistPerform(); renderPerform();
   }
   const perfOf = name => { const P = S.perf; if (!P.performed[name]) P.performed[name] = {}; return P.performed[name]; };
-  function persistPerform() { if (ST.pending && S.perf) { ST.pending.perform = { i: S.perf.i, performed: S.perf.performed, unit: S.perf.unit }; saveState(true); } }
+  /* A set or a station counts once, by its step index (1.1.2, review H-06): Done set, Done early or a timer at zero marks the step; Back and Done again changes nothing. */
+  const markDone = i => { const P = S.perf, st = P.steps[i]; if (!st || !st.exercise) return; P.done[i] = true; perfOf(st.exercise).sets = E.setsDone(P.steps, P.done, st.exercise); };
+  function persistPerform() { if (ST.pending && S.perf) { ST.pending.perform = { i: S.perf.i, performed: S.perf.performed, unit: S.perf.unit, done: S.perf.done }; saveState(true); } }
   function showPerform(on) {
     $('performView').hidden = !on; $('mainView').hidden = on || S.you || S.history; $('youView').hidden = on || !S.you; $('historyView').hidden = on || !S.history;
     $('youBtn').hidden = on || S.history; $('historyBtn').hidden = on || S.you;
@@ -614,7 +617,7 @@
     if (!S.result || S.stale || !S.result.check.ok) return;
     initAudio(); keepAwake();
     const resume = ST.pending && ST.pending.perform;
-    S.perf = { steps: E.performSteps(S.result, LIB), i: resume ? resume.i : 0, performed: resume ? resume.performed : {}, unit: resume && resume.unit ? resume.unit : 'kg' };
+    S.perf = { steps: E.performSteps(S.result, LIB), i: resume ? resume.i : 0, performed: resume ? resume.performed : {}, unit: resume && resume.unit ? resume.unit : 'kg', done: resume && resume.done ? resume.done : {} };
     if (S.perf.i >= S.perf.steps.length) S.perf.i = 0;
     showPerform(true);
     gotoStep(S.perf.i, true);
@@ -682,7 +685,7 @@
     v.innerHTML = '<div class="card perf">' + b + '</div>';
     const readInputs = () => { const p = perfOf(st.exercise); const r = $('pReps') ? $('pReps').value.trim() : '', l = $('pLoad') ? $('pLoad').value.trim() : '';
       if (r !== '' && /^\d+$/.test(r)) p.reps = Number(r); if (l !== '' && /^\d+(\.\d+)?$/.test(l)) { p.load = Number(l); p.unit = P.unit; } };
-    if ($('pDone')) $('pDone').onclick = () => { readInputs(); const p = perfOf(st.exercise); p.sets = (p.sets || 0) + 1; gotoStep(P.i + 1); };
+    if ($('pDone')) $('pDone').onclick = () => { readInputs(); markDone(P.i); gotoStep(P.i + 1); };
     if ($('pUnit')) $('pUnit').onclick = () => { P.unit = P.unit === 'kg' ? 'lb' : 'kg'; $('pUnit').textContent = P.unit; persistPerform(); };
     if ($('pFeel')) chipRow('pFeel', E.FEELS.map(f => [f.key, f.label]), k => perf.feel === k, k => { if (st.kind === 'set') readInputs(); const p = perfOf(st.exercise); p.feel = p.feel === k ? undefined : k; persistPerform(); renderPerform(); }); // typed reps and load survive the re-render
     if ($('pPause')) $('pPause').onclick = () => {
@@ -690,7 +693,7 @@
       if (T.paused) { T.paused = false; T.endsAt = Date.now() + T.remaining * 1000; T.id = setInterval(tick, 250); } else { T.paused = true; clearInterval(T.id); T.id = null; }
       renderPerform();
     };
-    if ($('pNext')) $('pNext').onclick = () => { if (st.kind === 'work' && st.exercise) { const p = perfOf(st.exercise); p.sets = (p.sets || 0) + 1; } gotoStep(P.i + 1); };
+    if ($('pNext')) $('pNext').onclick = () => { if (st.kind === 'work' && st.exercise) markDone(P.i); gotoStep(P.i + 1); };
     if ($('pGo')) $('pGo').onclick = () => gotoStep(P.i + 1); // the timer has ended and he is ready to move on
     if ($('pSkipEx')) $('pSkipEx').onclick = () => { const p = perfOf(st.exercise); p.skipped = true; gotoStep(P.i + 1); };
     $('pBack').onclick = () => { const k = E.shownBefore(P.steps, P.performed, P.i); if (k === null) leavePerform(); else gotoStep(k); }; // never stuck (1.0.2): back over a skipped exercise's steps, to the first step, then out with the place kept

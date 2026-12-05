@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.1'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07)
+  const APP_VERSION = '1.1.2'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -1068,6 +1068,11 @@
   const stepShown = (steps, performed, k) => { const st = steps[k], ex = st.exercise || st.after; return st.kind === 'done' || !(ex && performed && performed[ex] && performed[ex].skipped); };
   function shownFrom(steps, performed, i) { i = Math.max(0, i); while (i < steps.length && !stepShown(steps, performed, i)) i++; return Math.min(i, steps.length - 1); }
   function shownBefore(steps, performed, i) { for (let k = Math.min(i, steps.length) - 1; k >= 0; k--) if (stepShown(steps, performed, k)) return k; return null; }
+  /* Completion per step (1.1.2, review H-06): a set or a station counts once, by its step index, however many times he passes it; Back and Done again adds nothing.
+     Before 1.1.2 every Done, Done early or timer at zero added one to a running count, so Back and Done again counted the same set twice. */
+  function setsDone(steps, done, exercise) {
+    return Object.keys(done || {}).filter(k => done[k] === true && steps[k] && steps[k].exercise === exercise && (steps[k].kind === 'set' || steps[k].kind === 'work')).length;
+  }
 
   /* ---------- audit: the checks a reviewer runs on any generated workout ---------- */
   const WEIGHT_RE = /\b\d+(\.\d+)?\s?(kg|kgs|kilo|kilos|lb|lbs|pound|pounds)\b/i;
@@ -1143,7 +1148,7 @@
     allowedExercises, buildWorkout, workoutText, audit, swapExercise, wholeBodyLift, canPair, loadRank,
     ENERGY, AREAS, SORENESS, FOCUS_AREAS, validateCheckIn, checkInDecision,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
-    performSteps, shownFrom, shownBefore, lastSessionTemplate, templateCandidates,
+    performSteps, shownFrom, shownBefore, setsDone, lastSessionTemplate, templateCandidates,
     equipLabel, focusLabel, typeLabel
   };
 })(typeof window !== 'undefined' ? window : this);
