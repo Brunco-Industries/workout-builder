@@ -467,6 +467,14 @@
       '<p class="small">Nothing was built or logged.' + (d.action === 'stop' ? '' : ' If this is pain or an injury, stop and see a professional.') + '</p></div>';
     $('resultArea').querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { S.sel.focus = b.getAttribute('data-focus'); changed(); });
   }
+  /* The selection does not fill as asked (1.1.10, review H-01): nothing is padded and nothing is built; the card says what fits and offers the nearest shorter session that does, one tap, or his own change. */
+  function renderFit(e, template) {
+    const f = e.fit;
+    $('resultArea').innerHTML = '<div class="card"><h3>Not enough exercises for ' + f.time + ' minutes</h3><p>' + esc(e.message) + '</p>' +
+      (f.nearestTime ? '<button type="button" class="btn" id="fitTimeBtn">Build the ' + f.nearestTime + '-minute workout instead</button>' : '') +
+      '<p class="small">Nothing was built or logged. ' + (f.template ? 'Or add exercises to the template, or change the selection.' : 'Or change the equipment, the focus or the type.') + '</p></div>';
+    if ($('fitTimeBtn')) $('fitTimeBtn').onclick = () => { S.sel.time = f.nearestTime; changed(); buildNow(template); };
+  }
   function renderBuild() {
     renderCheckIn();
     const m = missing(), b = $('buildBtn'), h = $('splitHint');
@@ -490,7 +498,12 @@
       const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
     }
     try { S.result = E.buildWorkout(LIB, S.sel, ST.log, today(), { checkIn: S.checkIn, sessions: ST.sessions, template: template || undefined }); S.stale = false; S.swapping = false; }
-    catch (e) { S.result = null; $('resultArea').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; $('logArea').innerHTML = ''; return; }
+    catch (e) {
+      S.result = null; S.template = null; ST.pending = null; S.offered = false; saveState(); $('logArea').innerHTML = '';
+      if (e && e.fit) renderFit(e, template); else $('resultArea').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+      const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     S.template = S.result.template ? { names: S.result.template.kept.slice(), date: S.result.template.date, rowId: S.result.template.rowId, type: S.result.template.type } : null;
     ST.lastId = null; // a new workout on screen: the previous entry stays recorded, but Undo now belongs to the next one
     ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type }, result: S.result }; S.offered = false;
@@ -553,7 +566,7 @@
       const offset = (S.offset || 0) + used;
       let next;
       try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: offset, checkIn: S.checkIn, sessions: ST.sessions }); }
-      catch (e) { toast('Could not build another: ' + e.message); return; }
+      catch (e) { if (e && e.fit) { S.result = null; S.template = null; ST.pending = null; S.offered = false; saveState(); renderFit(e, null); renderLog(); return; } toast('Could not build another: ' + e.message); return; }
       S.offset = offset; S.result = next; S.stale = false; S.swapping = false; ST.lastId = null;
       ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type }, result: S.result }; S.offered = false;
       saveState(); renderResult(); renderLog();

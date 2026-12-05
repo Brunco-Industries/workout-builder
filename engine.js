@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.9'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02)
+  const APP_VERSION = '1.1.10'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -826,6 +826,10 @@
   /* ---------- the workout ---------- */
   /* ---------- the main block as segments (workout-rules.md §8, decision 4 of 2026-11-12) ---------- */
   const TYPE_ORDER = ['strength', 'power', 'endurance'];
+  /* The cap on unfilled minutes (1.1.10, review H-01): workout-rules.md §8 says "leftover minutes (0–3) print as set-up and change-over"; above it a build is
+     refused and the nearest shorter session that fills is offered, so a 120-minute session never carries 56 minutes of filler. [PROPOSED] until Stephen confirms the figure. */
+  const FILLER_CAP_MIN = 3;
+  class FitError extends RangeError { constructor(message, fit) { super(message); this.name = 'FitError'; this.fit = fit; } }
   /* Caps and the fill: a pairs segment holds at most 5 rounds per pair and a circuit at most 4 rounds. When the rows for a type are used
      up before the block is full, Endurance first adds a further circuit of fresh rows; then the block continues with the next type for the
      same focus (strength → power → endurance, wrapping, each type at most once) and the header names the mix. What no segment can fill
@@ -922,6 +926,15 @@
       checkIn = { answers: unanswered(opts.checkIn) ? null : opts.checkIn, decision: d };
       ctx.notes.unshift(d.line);
     }
+    /* The cap (1.1.10, review H-01): the minutes no segment fills, less the check-in's easy movement, may not exceed FILLER_CAP_MIN; otherwise nothing is built
+       and the error carries what fits and the nearest shorter session that does, for the screen to offer. He decides; the app never pads. */
+    const spare = main.remainder - (main.easyMinutes || 0);
+    if (spare > FILLER_CAP_MIN) {
+      const fit = { kind: 'fill', time: sel.time, mainMinutes: b.main, workMinutes: main.minutesUsed, spare, cap: FILLER_CAP_MIN, nearestTime: null, template: !!tpl };
+      if (!(opts && opts.noFit)) fit.nearestTime = nearestFit(library, sel, log, today, opts);
+      throw new FitError('Only ' + main.minutesUsed + ' min of work fits the ' + b.main + '-min main block for ' + selectionText(sel) + ': ' + spare + ' min would be set-up and change-over, above the ' + FILLER_CAP_MIN + ' min allowed. ' +
+        (fit.nearestTime ? 'The nearest session that fills is ' + fit.nearestTime + ' minutes.' : (tpl ? 'Add exercises, or choose a shorter time.' : 'No shorter time fills either; choose other equipment, another focus or another type.')), fit);
+    }
     const used = new Set(main.used);
     const core = coreBlock(ctx, b.minCore, used);
     core.items.forEach(i => used.add(i.name));
@@ -950,6 +963,15 @@
     return w;
   }
 
+  /* The nearest shorter session that fills within the cap, for the same selection and options; null when none does. Each try is a full build that is not itself allowed to search. */
+  function nearestFit(library, sel, log, today, opts) {
+    const inner = Object.assign({}, opts || {}, { noFit: true });
+    for (let t = sel.time - 5; t >= TIMES[0]; t -= 5) {
+      try { buildWorkout(library, Object.assign({}, sel, { time: t }), log, today, inner); return t; }
+      catch (e) { if (!(e instanceof FitError)) return null; }
+    }
+    return null;
+  }
   function workoutText(w) {
     const L = [];
     L.push(w.header.focus + ' · ' + w.header.type + (w.header.typeChanged ? ' (you chose ' + w.header.chosenType + ')' : '') + ' · ' + w.header.total + ' min');
@@ -1126,6 +1148,8 @@
     const warmMin = w.warmup.reduce((a, i) => a + i.minutes, 0);
     if (warmMin !== b.warmup) v.push('warm-up items sum to ' + warmMin + ', not ' + b.warmup);
     if (w.main.minutesUsed + w.main.remainder !== b.main) v.push('main block does not account for its minutes');
+    const spareMin = (w.main.remainder || 0) - (w.main.easyMinutes || 0); // the cap (1.1.10, review H-01): never more than FILLER_CAP_MIN min of set-up and change-over
+    if (spareMin > FILLER_CAP_MIN) v.push('main block carries ' + spareMin + ' min of set-up and change-over, above the cap of ' + FILLER_CAP_MIN);
     const stretchMin = w.cooldown.stretch.reduce((a, i) => a + i.minutes, 0);
     if (stretchMin + w.cooldown.core.minutes !== b.cooldown) v.push('cool-down items sum to ' + (stretchMin + w.cooldown.core.minutes) + ', not ' + b.cooldown);
     if (w.cooldown.core.minutes < b.minCore) v.push('core ' + w.cooldown.core.minutes + ' min is below the minimum ' + b.minCore);
@@ -1188,7 +1212,7 @@
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,
     validateSelections, validateGoal, validateLogRow, checkLogRow, serializeLog, parseLog,
-    allowedExercises, buildWorkout, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, loadRank,
+    allowedExercises, buildWorkout, nearestFit, FitError, FILLER_CAP_MIN, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, loadRank,
     ENERGY, AREAS, SORENESS, PAIN, FOCUS_AREAS, validateCheckIn, checkInDecision, SAFETY_LINE,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
     performSteps, shownFrom, shownBefore, setsDone, lastSessionTemplate, templateCandidates,
