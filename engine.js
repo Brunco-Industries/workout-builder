@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.12'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10)
+  const APP_VERSION = '1.1.13'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -509,7 +509,7 @@
 
   /* Pairing exclusions (workout-rules.md §8, decision 2 of 2026-11-12): a pair never holds two barbell lifts, and never two
      whole-body compound lifts. A whole-body compound lift is a loaded row filed under Total body alone (focus exactly "total"):
-     the thrusters, the snatches, the clean and press, the power clean. The definition is the team's, [PROPOSED] until Stephen confirms it (governance/proposed-rules-2026-12-05.md, review H-15). */
+     the thrusters, the snatches, the clean and press, the power clean. The definition is the team's, confirmed by Stephen on 2026-12-05 (governance/proposed-rules-2026-12-05.md, review H-15). */
   function wholeBodyLift(r) { return r.loadClass !== 'bodyweight' && r.focus.length === 1 && r.focus[0] === 'total'; }
   function canPair(a, b) { return !(a.loadClass === 'barbell' && b.loadClass === 'barbell') && !(wholeBodyLift(a) && wholeBodyLift(b)); }
 
@@ -552,15 +552,15 @@
       S + ' station' + (S === 1 ? '' : 's') + ' × ' + N + ' rounds. Effort: ' + effort + '.';
   };
 
-  /* ---------- the check-in (workout-rules.md §9, [PROPOSED] 2026-11-12, adapted from the team's S4 rule in Jason's build) ---------- */
+  /* ---------- the check-in (workout-rules.md §9, proposed 2026-11-12 and confirmed by Stephen on 2026-12-05, adapted from the team's S4 rule in Jason's build) ---------- */
   const ENERGY = [1, 2, 3, 4, 5];
   const AREAS = [{ key: 'upper', label: 'Upper body' }, { key: 'lower', label: 'Lower body' }, { key: 'core', label: 'Core' }];
   const SORENESS = ['none', 'moderate', 'severe'];
   const PAIN = ['no', 'yes']; // pain or injury (1.1.9, review H-02): "yes" builds nothing and says to stop and see a professional
-  /* The areas a focus trains, for "an area the focus trains": a team mapping, [PROPOSED] until Stephen confirms it (every such rule is listed in governance/proposed-rules-2026-12-05.md, review H-15). Core is in every focus (1.1.8, review H-03),
+  /* The areas a focus trains, for "an area the focus trains": a team mapping, confirmed by Stephen on 2026-12-05 (governance/proposed-rules-2026-12-05.md, review H-15). Core is in every focus (1.1.8, review H-03),
      because every workout ends with the core block; before 1.1.8 severe core soreness under Upper body was "outside this focus" and five core moves followed. */
   const FOCUS_AREAS = { upper: ['upper', 'core'], lower: ['lower', 'core'], total: ['upper', 'lower', 'core'], core: ['core'], cardio: ['lower', 'core'] };
-  const MIN_PAIR_ROUNDS = 2; // a pair never drops below 2 rounds when the check-in reduces (a team floor, [PROPOSED]; listed for confirmation in governance/proposed-rules-2026-12-05.md)
+  const MIN_PAIR_ROUNDS = 2; // a pair never drops below 2 rounds when the check-in reduces (a team floor, confirmed by Stephen on 2026-12-05: governance/proposed-rules-2026-12-05.md)
   const unanswered = v => v === undefined || v === null || v === '';
   function validateCheckIn(c) {
     const errs = [];
@@ -827,7 +827,7 @@
   /* ---------- the main block as segments (workout-rules.md §8, decision 4 of 2026-11-12) ---------- */
   const TYPE_ORDER = ['strength', 'power', 'endurance'];
   /* The cap on unfilled minutes (1.1.10, review H-01): workout-rules.md §8 says "leftover minutes (0–3) print as set-up and change-over"; above it a build is
-     refused and the nearest shorter session that fills is offered, so a 120-minute session never carries 56 minutes of filler. [PROPOSED] until Stephen confirms the figure. */
+     refused and the nearest shorter session that fills is offered, so a 120-minute session never carries 56 minutes of filler. The figure was confirmed by Stephen on 2026-12-05 (governance/proposed-rules-2026-12-05.md). */
   const FILLER_CAP_MIN = 3;
   class FitError extends RangeError { constructor(message, fit) { super(message); this.name = 'FitError'; this.fit = fit; } }
   /* Caps and the fill: a pairs segment holds at most 5 rounds per pair and a circuit at most 4 rounds. When the rows for a type are used
