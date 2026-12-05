@@ -52,6 +52,7 @@
   .goal .lbl{display:block;margin:0}
   .goal b{font-size:1.15rem}
   .goal .dots{font-size:1.1rem;letter-spacing:3px;color:var(--accent)}
+  .goal .dots small{font-size:.8rem;letter-spacing:0;margin-left:4px;color:var(--muted)} /* over the goal (1.1.5): "+1" after the dots */
   .goal .date{font-size:.78rem;color:var(--muted);text-align:right}
   .goal button{font:inherit;font-size:.78rem;background:none;border:0;color:var(--accent);text-decoration:underline;padding:0;margin-top:2px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
@@ -242,7 +243,7 @@
 
   /* ---------- the record: localStorage, one key; nothing leaves the phone ---------- */
   const KEY = TEST ? 'workout-builder:test' : 'workout-builder:v1';
-  const fresh = () => ({ goal: null, log: [], lastId: null, quarantine: [], setup: null, pending: null, lastBackup: null, sessions: [] });
+  const fresh = () => ({ goal: null, goalAsked: false, log: [], lastId: null, quarantine: [], setup: null, pending: null, lastBackup: null, sessions: [] });
   /* A built workout that was not logged: its selections and date are kept so it can be offered on the next open. Never logged on its own. */
   function sanitizePending(d) {
     if (!d || typeof d !== 'object' || !d.sel || typeof d.sel !== 'object') return null;
@@ -292,6 +293,7 @@
     try { d = JSON.parse(raw); } catch (e) { return Object.assign(fresh(), { quarantine: [{ raw }] }); }
     const st = fresh();
     if (E.validateGoal(d.goal) === null) st.goal = Number(d.goal);
+    st.goalAsked = d.goalAsked === true || st.goal !== null; // the goal question was answered once (1.1.5): a saved goal, or Skip for now
     (Array.isArray(d.log) ? d.log : []).forEach(r => { if (r && E.validateLogRow(r).length === 0) st.log.push(r); else st.quarantine.push(r); });
     (Array.isArray(d.sessions) ? d.sessions : []).forEach(r => { if (r && E.validateSessionRow(r).length === 0) st.sessions.push(r); else st.quarantine.push(r); }); // the session record (§10), one row per main exercise
     st.quarantine = st.quarantine.concat(Array.isArray(d.quarantine) ? d.quarantine : []);
@@ -355,26 +357,34 @@
   window.addEventListener('scroll', soonHideToast, { passive: true });
 
   /* ---------- story 1: the goal and this week's count ---------- */
+  /* The goal is optional (1.1.5, review H-14): asked once on first open, with "Skip for now"; without one the strip counts the week and offers to set it; over the goal the strip says so. */
   function renderGoal() {
     const count = E.weeklyCount(ST.log, today());
     const el = $('goalArea');
-    $('planArea').hidden = ST.goal === null || S.goalEditing; // while the goal card is open nothing sits under it, so saving moves nothing under the finger
-    if (ST.goal === null || S.goalEditing) {
+    const asking = (ST.goal === null && !ST.goalAsked) || S.goalEditing;
+    $('planArea').hidden = asking; // while the goal card is open nothing sits under it, so saving moves nothing under the finger
+    if (asking) {
+      const firstTime = ST.goal === null && !ST.goalAsked;
       el.innerHTML = '<div class="card"><h3>' + (ST.goal === null ? 'Set your weekly goal' : 'Change your weekly goal') + '</h3>' +
-        '<p class="hint">Workouts per week, 1 to 7. You can change it any time.</p>' +
-        '<div class="field"><input id="goalInput" type="number" inputmode="numeric" min="1" max="7" step="1" value="' + (ST.goal === null ? '' : ST.goal) + '" aria-label="Weekly goal"> <button class="btn small" id="goalSave" type="button">Save goal</button>' + (ST.goal !== null ? ' <button class="btn small ghost" id="goalCancel" type="button">Cancel</button>' : '') + '</div>' +
+        '<p class="hint">Workouts per week, 1 to 7. Optional: set it or change it any time.</p>' +
+        '<div class="field"><input id="goalInput" type="number" inputmode="numeric" min="1" max="7" step="1" value="' + (ST.goal === null ? '' : ST.goal) + '" aria-label="Weekly goal"> <button class="btn small" id="goalSave" type="button">Save goal</button> <button class="btn small ghost" id="goalCancel" type="button">' + (firstTime ? 'Skip for now' : 'Cancel') + '</button></div>' +
         '<p class="ferr" id="goalErr" hidden></p>' +
-        '<p class="hint" style="margin-top:8px">This week so far: <b>' + count + '</b> logged (' + E.longDate(today()) + '). ' + (ST.goal === null ? 'Then choose time, equipment, focus and type.' : 'The set-up comes back when you save or cancel.') + '</p></div>';
+        '<p class="hint" style="margin-top:8px">This week so far: <b>' + count + '</b> logged (' + E.longDate(today()) + '). ' + (firstTime ? 'Then choose time, equipment, focus and type.' : 'The set-up comes back when you save or cancel.') + '</p></div>';
       $('goalSave').onclick = () => {
         const v = $('goalInput').value.trim(), err = E.validateGoal(v);
         if (err) { const e = $('goalErr'); e.hidden = false; e.textContent = err + ' You entered "' + v + '".'; return; }
-        ST.goal = Number(v); S.goalEditing = false; saveState(); renderGoal(); renderResult(); toast('Goal saved: ' + ST.goal + ' a week');
+        ST.goal = Number(v); ST.goalAsked = true; S.goalEditing = false; saveState(); renderGoal(); renderResult(); renderLog(); toast('Goal saved: ' + ST.goal + ' a week');
       };
-      if ($('goalCancel')) $('goalCancel').onclick = () => { S.goalEditing = false; renderGoal(); };
+      $('goalCancel').onclick = () => { ST.goalAsked = true; S.goalEditing = false; saveState(); renderGoal(); renderResult(); renderLog(); };
       return;
     }
-    let dots = ''; for (let i = 0; i < ST.goal; i++) dots += i < count ? '●' : '○';
-    el.innerHTML = '<div class="goal"><div><span class="lbl">This week</span><b>' + count + ' of ' + ST.goal + '</b> workouts</div><div class="dots" aria-label="' + count + ' of ' + ST.goal + '">' + dots + '</div><div class="date">' + esc(E.longDate(today())) + '<br><button type="button" id="goalEdit">Change goal</button></div></div>';
+    if (ST.goal === null) {
+      el.innerHTML = '<div class="goal"><div><span class="lbl">This week</span><b>' + count + '</b> workout' + (count === 1 ? '' : 's') + ' · no goal set</div><div class="date">' + esc(E.longDate(today())) + '<br><button type="button" id="goalEdit">Set a goal</button></div></div>';
+    } else {
+      const met = count >= ST.goal, over = count - ST.goal;
+      let dots = ''; for (let i = 0; i < ST.goal; i++) dots += i < count ? '●' : '○';
+      el.innerHTML = '<div class="goal"><div><span class="lbl">This week</span><b>' + count + ' of ' + ST.goal + '</b> workouts' + (met ? ' · goal met' + (over > 0 ? ', +' + over : '') : '') + '</div><div class="dots" aria-label="' + count + ' of ' + ST.goal + (met ? ', goal met' : '') + '">' + dots + (over > 0 ? '<small>+' + over + '</small>' : '') + '</div><div class="date">' + esc(E.longDate(today())) + '<br><button type="button" id="goalEdit">Change goal</button></div></div>';
+    }
     $('goalEdit').onclick = () => { S.goalEditing = true; renderGoal(); };
   }
 

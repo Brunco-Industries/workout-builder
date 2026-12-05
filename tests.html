@@ -628,6 +628,21 @@
     const ok = /Nothing was imported/.test(r1) && /Line 2: date must be today/.test(r1) && /Line 2: actual_min must be at most 300/.test(r1) && /Line 2: a skipped entry has no minutes/.test(r2) && /no entries/.test(r3) && /Lines 2 and 3 are identical/.test(offer) && new RegExp(before + ' exercise rows').test(offer) && before > 0 && s1.log.length === 2 && s1.sessions.length === 0 && orphans === 0 && /2 entries/.test(result) && s2.log.length === 1 && s2.sessions.length === before;
     return { actual: 'future+999: ' + ((squash(r1).match(/Line 2:[^.]*\./g) || []).join(' ') || 'NOT refused') + '; skipped: ' + ((squash(r2).match(/Line 2:[^.]*\./) || ['NOT refused'])[0]) + '; header-only: ' + ((squash(r3).match(/[^.;]*no entries[^.]*\./) || ['NOT refused'])[0]) + '; twins: ' + ((squash(offer).match(/Lines 2 and 3[^.]*\./) || ['no warning'])[0]) + ', ' + before + ' rows to remove ' + (new RegExp(before + ' exercise rows').test(offer) ? 'named' : 'NOT named') + '; after Replace log ' + s1.log.length + ', sessions ' + s1.sessions.length + ', orphans ' + orphans + '; after Undo log ' + s2.log.length + ', sessions ' + s2.sessions.length, pass: ok };
   });
+  await check('S8', 'SCREEN the goal is optional (1.1.5, review H-14): on first open tap Skip for now, build and log; reload; then set a goal of 1 and log again', 'without a goal the set-up shows and the strip reads "1 workout · no goal set" after a log; the question does not return after a reload; with a goal of 1 and two logged the strip reads "2 of 1 workouts · goal met, +1"', async () => {
+    const app = await openApp();
+    const asked = !!app.$('goalInput') && app.$('planArea').hidden;
+    await app.tap('Skip for now');
+    const planShown = !app.$('planArea').hidden, strip0 = squash(app.$('goalArea').innerText);
+    await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/); await app.tap('Done');
+    const strip1 = squash(app.$('goalArea').innerText);
+    const re = await openApp(true);
+    const noQuestion = !re.$('goalInput');
+    await re.tap('goalEdit'); await re.setGoal(1);
+    await re.tap(/^Build the 45/); await re.tap('Done');
+    const strip2 = squash(re.$('goalArea').innerText), dotsEl = re.doc.querySelector('.dots'), aria = dotsEl ? dotsEl.getAttribute('aria-label') : '';
+    const ok = asked && planShown && /no goal set/.test(strip0) && /1 workout · no goal set/.test(strip1) && noQuestion && /2 of 1 workouts · goal met, \+1/.test(strip2) && /goal met/.test(aria);
+    return { actual: 'asked first ' + asked + '; after Skip: set-up ' + (planShown ? 'shown' : 'HIDDEN') + ', strip "' + strip0.slice(0, 40) + '"; after a log "' + strip1.slice(0, 40) + '"; the question returns on reload: ' + !noQuestion + '; goal 1 with two logged: "' + strip2.slice(0, 50) + '", aria "' + aria + '"', pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */
