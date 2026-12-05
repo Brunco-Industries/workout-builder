@@ -643,6 +643,20 @@
     const ok = asked && planShown && /no goal set/.test(strip0) && /1 workout · no goal set/.test(strip1) && noQuestion && /2 of 1 workouts · goal met, \+1/.test(strip2) && /goal met/.test(aria);
     return { actual: 'asked first ' + asked + '; after Skip: set-up ' + (planShown ? 'shown' : 'HIDDEN') + ', strip "' + strip0.slice(0, 40) + '"; after a log "' + strip1.slice(0, 40) + '"; the question returns on reload: ' + !noQuestion + '; goal 1 with two logged: "' + strip2.slice(0, 50) + '", aria "' + aria + '"', pass: ok };
   });
+  await check('S9', 'SCREEN the pictures are stored only on his word (1.1.6, review H-13): on a fresh open the question is on the main screen; Not now records the choice, removes the card and stores nothing; after a reload the question does not return; Store now records "store"', 'card present with Store now and Not now; after Not now: choice "later", no card, no picture cache; after reload: no card; Store now → choice "store"', async () => {
+    const app = await openApp();
+    await app.tap('Skip for now');
+    const card = !!app.$('picsYes') && !!app.$('picsNo') && app.state().pics === null;
+    await app.tap('picsNo'); await sleep(600);
+    const laterVal = app.state().pics, later = laterVal === 'later', gone = !app.$('picsYes'), noCache = !(await app.win.caches.has('workout-builder-' + E.APP_VERSION));
+    const re = await openApp(true);
+    const stays = !re.$('picsYes');
+    const app2 = await openApp();
+    await app2.tap('Skip for now'); await app2.tap('picsYes');
+    const store = app2.state().pics === 'store';
+    const ok = card && later && gone && noCache && stays && store;
+    return { actual: 'card ' + (card ? 'present' : 'ABSENT') + '; Not now → ' + JSON.stringify(laterVal) + ', card ' + (gone ? 'gone' : 'STILL THERE') + ', picture cache ' + (noCache ? 'absent' : 'PRESENT') + '; after reload card ' + (stays ? 'absent' : 'BACK') + '; Store now → ' + JSON.stringify(app2.state().pics), pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */
