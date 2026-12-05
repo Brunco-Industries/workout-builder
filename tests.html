@@ -445,6 +445,15 @@
     return { actual: items + ' items; ' + none + ' without a swap (' + Object.keys(per).map(k => k + ' ' + per[k]).join(', ') + '); ' + disagree + ' disagreements', pass: items > 0 && disagree === 0 };
   });
 
+  await check('U41', 'the check-in counts core for every focus (1.1.8, review H-03): severe core soreness under Upper body offers rest with no alternative, moderate reduces, severe lower soreness under Upper body is named as outside the focus with the leave-out line, severe core under Cardio offers rest; every focus lists core', 'core severe → rest, no alternatives; core moderate → reduce; lower severe → nothing adapted, named; cardio core severe → rest; 5 focuses with core', () => {
+    const up = sel(60, 'full-gym', 'upper', 'strength'), ca = sel(30, 'full-gym', 'cardio', 'endurance');
+    const a = E.checkInDecision(up, { soreness: { core: 'severe' } }), b = E.checkInDecision(up, { soreness: { core: 'moderate' } }), c = E.checkInDecision(up, { soreness: { lower: 'severe' } }), d = E.checkInDecision(ca, { soreness: { core: 'severe' } });
+    const withCore = Object.keys(E.FOCUS_AREAS).filter(k => E.FOCUS_AREAS[k].includes('core')).length;
+    let threw = false; try { E.buildWorkout(lib, up, [], TODAY, { checkIn: { soreness: { core: 'severe' } } }); } catch (e) { threw = e instanceof RangeError; }
+    const ok = a.action === 'rest' && a.alternatives.length === 0 && /rest day is offered\. You decide/.test(a.line) && b.action === 'reduce' && c.action === 'none' && /severe lower body soreness, outside what Upper body trains; nothing adapted\. Leave out/.test(c.line) && d.action === 'rest' && withCore === 5 && threw;
+    return { actual: 'core severe: ' + a.action + ', alternatives ' + a.alternatives.length + ', "' + a.line + '"; core moderate: ' + b.action + '; lower severe: ' + c.action + ', "' + c.line + '"; cardio core severe: ' + d.action + '; focuses with core ' + withCore + '; build ' + (threw ? 'throws' : 'DOES NOT throw'), pass: ok };
+  });
+
   /* ---- exhaustive sweeps ---- */
   const sweep = (label, machinesFor) => {
     let n = 0, bad = 0, notes = 0, texts = []; const samples = [];
@@ -680,6 +689,16 @@
     const w2 = app.state().pending.result, b2 = app.doc.querySelectorAll('.swapbtn').length, c2 = w2.main.items.filter(i => E.swapCandidates(lib, w2, i.name).length).length;
     const ok = n1 > 0 && c1 < n1 && b1 === c1 && c2 > 0 && b2 === c2;
     return { actual: 'bodyweight circuit: ' + n1 + ' rows, ' + c1 + ' with a candidate, ' + b1 + ' swap controls; full gym strength: ' + w2.main.items.length + ' rows, ' + c2 + ' with a candidate, ' + b2 + ' swap controls', pass: ok };
+  });
+  await check('S11', 'SCREEN severe core soreness under Upper body (1.1.8, review H-03): choose 45 · Full gym · Upper body · Strength, tap Core → severe, tap Build', 'the line under the check-in names severe core soreness; Build shows "A rest day is offered" and builds nothing', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength');
+    app.doc.querySelector('#soreCore .chip[data-key=severe]').click(); await sleep(150);
+    const line = app.$('checkInLine').textContent;
+    await app.tap(/^Build the 45/);
+    const card = squash(app.$('resultArea').innerText), nothing = !app.state().pending;
+    const ok = /Severe soreness \(core\)/.test(line) && /A rest day is offered/.test(card) && nothing;
+    return { actual: 'line "' + line + '"; card "' + card.slice(0, 80) + '"; pending ' + (nothing ? 'none' : 'PRESENT'), pass: ok };
   });
   closeApp();
 

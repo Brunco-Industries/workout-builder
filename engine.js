@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.7'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09)
+  const APP_VERSION = '1.1.8'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -554,8 +554,9 @@
   const ENERGY = [1, 2, 3, 4, 5];
   const AREAS = [{ key: 'upper', label: 'Upper body' }, { key: 'lower', label: 'Lower body' }, { key: 'core', label: 'Core' }];
   const SORENESS = ['none', 'moderate', 'severe'];
-  /* The areas a focus trains, for "an area the focus trains": a team mapping, [PROPOSED] until Stephen confirms it. */
-  const FOCUS_AREAS = { upper: ['upper'], lower: ['lower'], total: ['upper', 'lower', 'core'], core: ['core'], cardio: ['lower'] };
+  /* The areas a focus trains, for "an area the focus trains": a team mapping, [PROPOSED] until Stephen confirms it. Core is in every focus (1.1.8, review H-03),
+     because every workout ends with the core block; before 1.1.8 severe core soreness under Upper body was "outside this focus" and five core moves followed. */
+  const FOCUS_AREAS = { upper: ['upper', 'core'], lower: ['lower', 'core'], total: ['upper', 'lower', 'core'], core: ['core'], cardio: ['lower', 'core'] };
   const MIN_PAIR_ROUNDS = 2; // a pair never drops below 2 rounds when the check-in reduces (a team floor, [PROPOSED])
   const unanswered = v => v === undefined || v === null || v === '';
   function validateCheckIn(c) {
@@ -596,7 +597,10 @@
     const alternatives = (action === 'rest' && energy !== 1) ? FOCUS.map(f => f.key).filter(k => k !== sel.focus && !(FOCUS_AREAS[k] || []).some(a => sore[a] === 'severe')) : [];
     let line;
     if (!answered) line = 'No check-in; nothing adapted.';
-    else if (action === 'none') line = 'Check-in: ' + (energy !== null ? 'energy ' + energy : 'energy not given') + ', ' + (AREAS.some(a => sore[a.key] && sore[a.key] !== 'none') ? 'soreness outside this focus' : 'no soreness reported') + '; nothing adapted.';
+    else if (action === 'none') { // soreness the focus does not train is named, not waved away (1.1.8, review H-03); the warm-up and cool-down moves are his to leave out
+      const outside = AREAS.filter(a => sore[a.key] && sore[a.key] !== 'none').map(a => sore[a.key] + ' ' + label(a.key));
+      line = 'Check-in: ' + (energy !== null ? 'energy ' + energy : 'energy not given') + ', ' + (outside.length ? outside.join(' and ') + ' soreness, outside what ' + focusLabel(sel.focus) + ' trains; nothing adapted. Leave out any warm-up or cool-down move that hurts.' : 'no soreness reported; nothing adapted.');
+    }
     else if (action === 'reduce') line = why + ': one round fewer on every pair and circuit; the minutes freed are easy movement.';
     else line = why + ': a rest day is offered' + (alternatives.length ? ', or ' + alternatives.map(focusLabel).join(' or ') + ', which the soreness does not touch' : '') + '. You decide; nothing is logged.';
     return { action, reasons, line, alternatives, answered, energy, soreness: sore };
