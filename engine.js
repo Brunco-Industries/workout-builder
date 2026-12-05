@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.8'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03)
+  const APP_VERSION = '1.1.9'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -73,6 +73,8 @@
   const MARCH = 'Brisk walk or march in place';
   const EASY_CARDIO = 'Easy cardio (any machine ticked)';
   const RAMP_UP = 'Light ramp-up sets of first exercise';
+  /* The standing safety line (1.1.9, review H-02): on every workout and every step, and in the text. Removed at 0.8.2 on Stephen's instruction; restored at his verdict of 2026-12-05 on the review. */
+  const SAFETY_LINE = 'Not medical advice: the exercises are team-written and not professionally reviewed. Stop if you feel sharp pain, and see a professional.';
 
   /* ---------- lookups ---------- */
   const byKey = (list, key) => list.find(x => x.key === key) || null;
@@ -554,6 +556,7 @@
   const ENERGY = [1, 2, 3, 4, 5];
   const AREAS = [{ key: 'upper', label: 'Upper body' }, { key: 'lower', label: 'Lower body' }, { key: 'core', label: 'Core' }];
   const SORENESS = ['none', 'moderate', 'severe'];
+  const PAIN = ['no', 'yes']; // pain or injury (1.1.9, review H-02): "yes" builds nothing and says to stop and see a professional
   /* The areas a focus trains, for "an area the focus trains": a team mapping, [PROPOSED] until Stephen confirms it. Core is in every focus (1.1.8, review H-03),
      because every workout ends with the core block; before 1.1.8 severe core soreness under Upper body was "outside this focus" and five core moves followed. */
   const FOCUS_AREAS = { upper: ['upper', 'core'], lower: ['lower', 'core'], total: ['upper', 'lower', 'core'], core: ['core'], cardio: ['lower', 'core'] };
@@ -572,6 +575,7 @@
         else if (!unanswered(s[k]) && !SORENESS.includes(s[k])) errs.push('Soreness for ' + k + ' must be none, moderate or severe, or unanswered.');
       });
     }
+    if (!unanswered(c.pain) && !PAIN.includes(c.pain)) errs.push('Pain or injury must be no or yes, or unanswered.');
     return errs;
   }
   /* What the check-in does to this selection: nothing, reduce (one round fewer on every pair and circuit), or rest (no workout is built).
@@ -581,7 +585,8 @@
     if (errs.length) throw new RangeError(errs.join(' '));
     const energy = c && !unanswered(c.energy) ? c.energy : null;
     const sore = {}; AREAS.forEach(a => { const v = c && c.soreness ? c.soreness[a.key] : null; sore[a.key] = unanswered(v) ? null : v; });
-    const answered = energy !== null || AREAS.some(a => sore[a.key] !== null);
+    const pain = c && !unanswered(c.pain) ? c.pain : null;
+    const answered = energy !== null || pain !== null || AREAS.some(a => sore[a.key] !== null);
     const label = k => AREAS.find(a => a.key === k).label.toLowerCase();
     const trained = FOCUS_AREAS[sel.focus] || [];
     const severe = trained.filter(k => sore[k] === 'severe'), moderate = trained.filter(k => sore[k] === 'moderate');
@@ -589,6 +594,7 @@
     let action = 'none';
     if (energy === 1) { action = 'rest'; reasons.push('energy 1'); }
     if (severe.length) { action = 'rest'; reasons.push('severe soreness (' + severe.map(label).join(', ') + ')'); }
+    if (pain === 'yes') { action = 'stop'; reasons.length = 0; reasons.push('pain or injury reported'); } // 1.1.9: whatever else was answered
     if (action !== 'rest') {
       if (energy === 2) { action = 'reduce'; reasons.push('energy 2'); }
       if (moderate.length) { action = 'reduce'; reasons.push('moderate soreness (' + moderate.map(label).join(', ') + ')'); }
@@ -597,13 +603,14 @@
     const alternatives = (action === 'rest' && energy !== 1) ? FOCUS.map(f => f.key).filter(k => k !== sel.focus && !(FOCUS_AREAS[k] || []).some(a => sore[a] === 'severe')) : [];
     let line;
     if (!answered) line = 'No check-in; nothing adapted.';
+    else if (action === 'stop') line = 'Pain or injury reported: nothing is built. Stop, and see a professional; the app never diagnoses.';
     else if (action === 'none') { // soreness the focus does not train is named, not waved away (1.1.8, review H-03); the warm-up and cool-down moves are his to leave out
       const outside = AREAS.filter(a => sore[a.key] && sore[a.key] !== 'none').map(a => sore[a.key] + ' ' + label(a.key));
       line = 'Check-in: ' + (energy !== null ? 'energy ' + energy : 'energy not given') + ', ' + (outside.length ? outside.join(' and ') + ' soreness, outside what ' + focusLabel(sel.focus) + ' trains; nothing adapted. Leave out any warm-up or cool-down move that hurts.' : 'no soreness reported; nothing adapted.');
     }
     else if (action === 'reduce') line = why + ': one round fewer on every pair and circuit; the minutes freed are easy movement.';
     else line = why + ': a rest day is offered' + (alternatives.length ? ', or ' + alternatives.map(focusLabel).join(' or ') + ', which the soreness does not touch' : '') + '. You decide; nothing is logged.';
-    return { action, reasons, line, alternatives, answered, energy, soreness: sore };
+    return { action, reasons, line, alternatives, answered, energy, pain, soreness: sore };
   }
   /* Reduce: one round fewer on every pair (never below MIN_PAIR_ROUNDS) and on every circuit (never below its minimum). Returns the minutes freed. */
   function reduceRounds(main, library) {
@@ -898,7 +905,7 @@
     let checkIn = null;
     if (opts && opts.checkIn !== undefined) {
       const d = checkInDecision(sel, opts.checkIn);
-      if (d.action === 'rest') throw new RangeError('The check-in offers rest; no workout is built. ' + d.line);
+      if (d.action === 'rest' || d.action === 'stop') throw new RangeError((d.action === 'stop' ? 'Pain or injury reported; no workout is built. ' : 'The check-in offers rest; no workout is built. ') + d.line);
       if (d.action === 'reduce') {
         const freed = reduceRounds(main, library);
         main.easyMinutes = freed;
@@ -931,8 +938,9 @@
         showsMachines: sel.equipment in DEFAULT_MACHINES
       },
       notes: ctx.notes, checkIn, blocks: b, warmup, main, cooldown: { stretch, core },
-      effort: sel.focus === 'cardio' ? TIMING.cardio.effort[type] : effortFor(sel, type)
-    }; // the standing safety line that closed every workout from version 1 was removed in 0.8.2 at Stephen's instruction; the check-in's pain response (§9) stands
+      effort: sel.focus === 'cardio' ? TIMING.cardio.effort[type] : effortFor(sel, type),
+      safety: SAFETY_LINE // on every workout (1.1.9, review H-02): removed at 0.8.2 on Stephen's instruction, restored at his verdict of 2026-12-05
+    };
     w.check = {
       sum: b.warmup + b.main + b.cooldown, total: sel.time,
       coreMinutes: core.minutes, minCore: b.minCore,
@@ -963,6 +971,7 @@
     L.push('  ' + w.cooldown.core.tail);
     L.push('Block check: ' + w.blocks.warmup + ' + ' + w.blocks.main + ' + ' + w.blocks.cooldown + ' = ' + w.check.sum + ' min' + (w.check.sum === w.check.total ? ' ✓' : ' ✗') +
       ' · core ' + w.check.coreMinutes + ' ≥ ' + w.check.minCore + (w.check.coreMinutes >= w.check.minCore ? ' ✓' : ' ✗'));
+    L.push(w.safety || SAFETY_LINE); // the standing line closes the text (1.1.9)
     return L.join('\n');
   }
 
@@ -1134,6 +1143,7 @@
     if (rp && w.main.items.length && rp.of !== w.main.items[0].name) v.push('the warm-up ramp-up names "' + (rp.of || 'no exercise') + '", not the first main exercise "' + w.main.items[0].name + '"');
     w.cooldown.core.items.forEach(i => { const row = findRow(library, i.name); if (row && !row.cooldownOk) v.push('"' + i.name + '" is flagged cooldown: no'); });
     if (WEIGHT_RE.test(w.text)) v.push('a weight is stated');
+    if (w.safety !== SAFETY_LINE || w.text.indexOf(SAFETY_LINE) < 0) v.push('the standing safety line is missing'); // 1.1.9, review H-02
     if (PUSH_THROUGH_RE.test(w.text)) v.push('"push through" language');
     const segs = w.main.segments || [w.main];
     const segUsed = segs.reduce((a, s) => a + s.minutesUsed, 0);
@@ -1179,7 +1189,7 @@
     weeklyCount, lastTrained, focusCount,
     validateSelections, validateGoal, validateLogRow, checkLogRow, serializeLog, parseLog,
     allowedExercises, buildWorkout, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, loadRank,
-    ENERGY, AREAS, SORENESS, FOCUS_AREAS, validateCheckIn, checkInDecision,
+    ENERGY, AREAS, SORENESS, PAIN, FOCUS_AREAS, validateCheckIn, checkInDecision, SAFETY_LINE,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
     performSteps, shownFrom, shownBefore, setsDone, lastSessionTemplate, templateCandidates,
     equipLabel, focusLabel, typeLabel

@@ -93,6 +93,7 @@
   .block ol li small{display:block;color:var(--muted);font-size:.82rem}
   .note{font-size:.86rem;color:var(--muted);margin:0 0 6px}
   .small{font-size:.86rem;color:var(--muted);margin:6px 0 0}
+  .safety{font-size:.84rem;color:var(--muted);margin:8px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)} /* the standing line (1.1.9): on the workout and on every step */
   .core{background:var(--core);border-radius:10px;padding:8px 10px;margin-top:8px}
   .check{font-weight:700;margin:8px 0 2px}
   .meta{font-size:.95rem;margin:8px 0;display:grid;gap:4px}
@@ -157,11 +158,12 @@
   <div class="row"><span class="lbl">Focus</span><div class="chips" id="focusChips"></div></div>
   <div class="row"><span class="lbl">Type</span><div class="chips" id="typeChips"></div></div>
   <section id="checkIn" aria-label="Check-in, optional">
-    <p class="needs">Check-in (optional): energy from 1, drained, to 5, fresh, and any soreness. It can take a round off, or offer a rest day, and always says why. Tap an answer again to clear it.</p>
+    <p class="needs">Check-in (optional): energy from 1, drained, to 5, fresh, and any soreness, and whether you have pain or an injury. It can take a round off, offer a rest day, or say to stop and see a professional, and always says why. Tap an answer again to clear it.</p>
     <div class="row"><span class="lbl">Energy</span><div class="chips" id="energyChips"></div></div>
     <div class="row"><span class="lbl">Upper body</span><div class="chips" id="soreUpper"></div></div>
     <div class="row"><span class="lbl">Lower body</span><div class="chips" id="soreLower"></div></div>
     <div class="row"><span class="lbl">Core</span><div class="chips" id="soreCore"></div></div>
+    <div class="row"><span class="lbl">Pain or injury</span><div class="chips" id="painChips"></div></div>
     <p class="hint" id="checkInLine"></p>
   </section>
 
@@ -448,20 +450,21 @@
   }
   const joinAnd = a => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   /* The check-in (§9): optional; unanswered adapts nothing. Answers live with this screen and ride with the built workout, never with the log. */
-  S.checkIn = { energy: null, soreness: { upper: null, lower: null, core: null } };
+  S.checkIn = { energy: null, soreness: { upper: null, lower: null, core: null }, pain: null };
   function renderCheckIn() {
     chipRow('energyChips', E.ENERGY.map(n => [n, String(n)]), k => S.checkIn.energy === Number(k), k => { S.checkIn.energy = S.checkIn.energy === Number(k) ? null : Number(k); changed(); });
     E.AREAS.forEach(a => chipRow('sore' + a.key.charAt(0).toUpperCase() + a.key.slice(1), E.SORENESS.map(s => [s, s]), k => S.checkIn.soreness[a.key] === k,
       k => { S.checkIn.soreness[a.key] = S.checkIn.soreness[a.key] === k ? null : k; changed(); }));
+    chipRow('painChips', E.PAIN.map(p => [p, p === 'no' ? 'No' : 'Yes']), k => S.checkIn.pain === k, k => { S.checkIn.pain = S.checkIn.pain === k ? null : k; changed(); }); // pain or injury (1.1.9, review H-02): Yes builds nothing
     let line = '';
     if (S.sel.focus) { try { line = E.checkInDecision(S.sel, S.checkIn).line; } catch (e) { line = ''; } }
     $('checkInLine').textContent = line;
   }
   function renderRestOffer(d) {
     const alts = d.alternatives.map(k => '<button type="button" class="chip" data-focus="' + esc(k) + '">' + esc(E.focusLabel(k)) + '</button>').join('');
-    $('resultArea').innerHTML = '<div class="card"><h3>A rest day is offered</h3><p>' + esc(d.line) + '</p>' +
+    $('resultArea').innerHTML = '<div class="card"><h3>' + (d.action === 'stop' ? 'Stop, and see a professional' : 'A rest day is offered') + '</h3><p>' + esc(d.line) + '</p>' +
       (alts ? '<p class="hint">Or choose a focus the soreness does not touch, then tap Build:</p><div class="chips">' + alts + '</div>' : '') +
-      '<p class="small">Nothing was built or logged. If this is pain or an injury, stop and see a professional.</p></div>';
+      '<p class="small">Nothing was built or logged.' + (d.action === 'stop' ? '' : ' If this is pain or an injury, stop and see a professional.') + '</p></div>';
     $('resultArea').querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { S.sel.focus = b.getAttribute('data-focus'); changed(); });
   }
   function renderBuild() {
@@ -482,7 +485,7 @@
     S.offset = 0; // a fresh build starts the rotation where the day and the log put it; "build another" moves it on from there
     let decision;
     try { decision = E.checkInDecision(S.sel, S.checkIn); } catch (e) { toast('Check-in: ' + e.message); return; }
-    if (decision.action === 'rest') { // §9: no workout is built; he decides, and nothing is logged
+    if (decision.action === 'rest' || decision.action === 'stop') { // §9: no workout is built; he decides, and nothing is logged; pain or injury (1.1.9): stop and see a professional
       S.result = null; S.template = null; S.stale = false; S.offered = false; ST.pending = null; saveState(); renderRestOffer(decision); $('logArea').innerHTML = '';
       const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
     }
@@ -536,7 +539,7 @@
       '<section class="block"><h4>Warm-up <span class="min">' + b.warmup + ' min</span></h4>' + list(w.warmup) + '</section>' +
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
       '<section class="block"><h4>Cool-down <span class="min">' + b.cooldown + ' min</span></h4>' + list(w.cooldown.stretch) +
-        '<div class="core"><h5>Core <span class="min">' + w.cooldown.core.minutes + ' min</span></h5>' + list(w.cooldown.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.cooldown.core.tail) + '</p></div></section>' +
+        '<div class="core"><h5>Core <span class="min">' + w.cooldown.core.minutes + ' min</span></h5>' + list(w.cooldown.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.cooldown.core.tail) + '</p></div></section>' + '<p class="safety">' + esc(w.safety || E.SAFETY_LINE) + '</p>' +
       (S.stale ? '' : '<p><button type="button" class="btn" id="startBtn">' + (ST.pending && ST.pending.perform ? 'Resume the workout (step ' + (ST.pending.perform.i + 1) + ')' : 'Start the workout') + '</button><span class="small">One exercise at a time, with the rests and intervals timed. What you enter is kept with the entry; nothing is assumed.</span></p>') +
       (S.stale || w.template ? '' : '<p><button type="button" class="btn ghost small" id="anotherBtn">Build another</button> <span class="small">Different exercises for the same choices: the rotation moves on by the ' + w.main.items.length + ' used here, and only the workout on screen can be logged.</span></p>') +
       '<div class="meta"><div>Last trained ' + esc(w.header.focus) + ': <b>' + (lt ? esc(E.longDate(lt)) : 'no record yet') + '</b></div>' +
@@ -694,7 +697,7 @@
     if (st.exercise && (st.kind === 'set' || st.kind === 'work' || st.kind === 'rampup')) b += '<button type="button" class="btn ghost" id="pSkipEx">Skip this exercise</button>';
     const before = E.shownBefore(P.steps, P.performed, P.i); // Back (1.0.2): the nearest earlier step still his, over a skipped exercise's steps; at the first step it leaves for the built workout
     b += '<div class="logbar" style="grid-template-columns:1fr 1fr"><button type="button" id="pBack">' + (before === null ? 'Back to the built workout' : 'Back') + '</button><button type="button" id="pStop">Stop and log</button></div></div>';
-    v.innerHTML = '<div class="card perf">' + b + '</div>';
+    v.innerHTML = '<div class="card perf">' + b + '<p class="safety">' + esc(E.SAFETY_LINE) + '</p></div>'; // the standing line on every step (1.1.9, review H-02)
     const readInputs = () => { const p = perfOf(st.exercise); const r = $('pReps') ? $('pReps').value.trim() : '', l = $('pLoad') ? $('pLoad').value.trim() : '';
       if (r !== '' && /^\d+$/.test(r)) p.reps = Number(r); if (l !== '' && /^\d+(\.\d+)?$/.test(l)) { p.load = Number(l); p.unit = P.unit; } };
     if ($('pDone')) $('pDone').onclick = () => { readInputs(); markDone(P.i); gotoStep(P.i + 1); };
