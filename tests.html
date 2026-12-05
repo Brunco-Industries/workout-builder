@@ -420,6 +420,18 @@
     return { actual: 'errors ' + a.join('/') + '; skipped → ' + none + ' rows, done → ' + some + '; "' + E.checkLogRow(mk('skipped', 45))[0] + '"', pass: a[0] === 1 && a[1] === 1 && a[2] === 0 && a[3] === 0 && a[4] >= 1 && none === 0 && some === w.main.items.length };
   });
 
+  await check('U39', 'import rules (1.1.4, review H-11): parseLog refuses a future date, minutes over 300, minutes on a skipped entry and a header with no entries; names identical lines as a warning and keeps them; a note that starts with = is exported with an apostrophe and comes back without it, the session record the same', 'future date refused at line 2; 999 refused; skipped+45 refused; header-only refused; 3 identical rows kept with 2 warnings; "=1+1" → "\'=1+1" in the file → "=1+1" back; "-5 min easy" the same in the session record', () => {
+    const H = E.LOG_FIELDS.join(',') + '\n', ws = E.mondayOf('2031-01-06');
+    const p = s => E.parseLog(H + s + '\n', { today: TODAY });
+    const future = p('2031-01-06,' + ws + ',45,full-gym,upper,strength,done,,'), big = p('2026-10-05,2026-10-05,45,full-gym,upper,strength,done,999,'), sk = p('2026-10-05,2026-10-05,45,full-gym,upper,strength,skipped,45,'), head = E.parseLog(H, { today: TODAY });
+    const same = p(['2026-10-05,2026-10-05,45,full-gym,upper,strength,done,,', '2026-10-05,2026-10-05,45,full-gym,upper,strength,done,,', '2026-10-05,2026-10-05,45,full-gym,upper,strength,done,,'].join('\n'));
+    const csv = E.serializeLog([row('2026-10-05', 'upper', 'done', { note: '=1+1' })]), back = E.parseLog(csv, { today: TODAY });
+    const s0 = { date: '2026-10-05', row_id: 'a', order: 1, exercise: 'Plank', prescribed: '-5 min easy', done_sets: '', done_reps: '', done_time: '', load: '', unit: '', feel: '', skipped: 'no', energy: '', soreness: '', rotation_start: '' };
+    const scsv = E.serializeSessions([s0]), sback = E.parseSessions(scsv);
+    const ok = future.rows.length === 0 && /^Line 2: date must be today/.test(future.errors[0] || '') && big.rows.length === 0 && /at most 300/.test(big.errors[0] || '') && sk.rows.length === 0 && /skipped entry has no minutes/.test(sk.errors[0] || '') && head.rows.length === 0 && /no entries/.test(head.errors[0] || '') && same.rows.length === 3 && same.warnings.length === 2 && /Lines 2 and 3 are identical/.test(same.warnings[0]) && /,'=1\+1$/m.test(csv) && back.rows.length === 1 && back.rows[0].note === '=1+1' && /,'-5 min easy,/.test(scsv) && sback.rows.length === 1 && sback.rows[0].prescribed === '-5 min easy';
+    return { actual: 'future "' + (future.errors[0] || '') + '"; 999 "' + (big.errors[0] || '') + '"; skipped "' + (sk.errors[0] || '').slice(0, 60) + '"; header-only "' + (head.errors[0] || '') + '"; identical: ' + same.rows.length + ' rows, warnings ' + JSON.stringify(same.warnings) + '; note in the file ' + JSON.stringify((csv.split('\n')[1] || '').split(',').pop()) + ' → ' + JSON.stringify(back.rows[0] && back.rows[0].note) + '; session "-5 min easy" → ' + JSON.stringify(sback.rows[0] && sback.rows[0].prescribed), pass: ok };
+  });
+
   /* ---- exhaustive sweeps ---- */
   const sweep = (label, machinesFor) => {
     let n = 0, bad = 0, notes = 0, texts = []; const samples = [];
@@ -599,6 +611,22 @@
     const s = app.state(), sk = s.log.find(r => r.status === 'skipped') || {}, rows = s.sessions.filter(x => x.row_id === sk.id).length, noField = !app.$('minIn');
     const ok = eq(chips, ['Cut short']) && /fewer minutes/.test(err) && after45 === '' && after30 === 30 && !!sk.id && rows === 0 && noField;
     return { actual: 'chips ' + JSON.stringify(chips) + '; 45 → "' + err.slice(0, 70) + '", saved ' + JSON.stringify(after45) + '; 30 → saved ' + JSON.stringify(after30) + '; skipped: ' + rows + ' exercise rows, minutes field ' + (noField ? 'absent' : 'PRESENT'), pass: ok };
+  });
+  await check('S7', 'SCREEN import rules (1.1.4, review H-11): files with a future date and 999 minutes, with minutes on a skipped entry, and with a header only are refused naming the line; two identical rows are offered with a warning and the exercise rows of entries the file does not hold are named; Replace removes them; Undo import restores them', 'three refusals with "Line 2"; the warning and the row count on the card; after Replace log 2, sessions 0; after Undo log 1 and the rows back', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/); await app.tap('Done');
+    const before = app.state().sessions.length;
+    const H = E.LOG_FIELDS.join(',') + '\n', ws = E.mondayOf('2031-01-06');
+    const r1 = await app.importCsv(H + '2031-01-06,' + ws + ',45,full-gym,upper,strength,done,999,\n', 'future.csv');
+    const r2 = await app.importCsv(H + '2026-10-05,2026-10-05,45,full-gym,upper,strength,skipped,45,\n', 'skipped.csv');
+    const r3 = await app.importCsv(H, 'header-only.csv');
+    const offer = await app.importCsv(H + '2026-10-05,2026-10-05,45,full-gym,upper,strength,done,,\n2026-10-05,2026-10-05,45,full-gym,upper,strength,done,,\n', 'twins.csv');
+    await app.tap('importGo');
+    const s1 = app.state(), ids1 = new Set(s1.log.map(r => r.id)), orphans = s1.sessions.filter(x => !ids1.has(x.row_id)).length, result = app.$('importArea').innerText;
+    await app.tap('importUndoBtn');
+    const s2 = app.state();
+    const ok = /Nothing was imported/.test(r1) && /Line 2: date must be today/.test(r1) && /Line 2: actual_min must be at most 300/.test(r1) && /Line 2: a skipped entry has no minutes/.test(r2) && /no entries/.test(r3) && /Lines 2 and 3 are identical/.test(offer) && new RegExp(before + ' exercise rows').test(offer) && before > 0 && s1.log.length === 2 && s1.sessions.length === 0 && orphans === 0 && /2 entries/.test(result) && s2.log.length === 1 && s2.sessions.length === before;
+    return { actual: 'future+999: ' + ((squash(r1).match(/Line 2:[^.]*\./g) || []).join(' ') || 'NOT refused') + '; skipped: ' + ((squash(r2).match(/Line 2:[^.]*\./) || ['NOT refused'])[0]) + '; header-only: ' + ((squash(r3).match(/[^.;]*no entries[^.]*\./) || ['NOT refused'])[0]) + '; twins: ' + ((squash(offer).match(/Lines 2 and 3[^.]*\./) || ['no warning'])[0]) + ', ' + before + ' rows to remove ' + (new RegExp(before + ' exercise rows').test(offer) ? 'named' : 'NOT named') + '; after Replace log ' + s1.log.length + ', sessions ' + s1.sessions.length + ', orphans ' + orphans + '; after Undo log ' + s2.log.length + ', sessions ' + s2.sessions.length, pass: ok };
   });
   closeApp();
 

@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.3'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12)
+  const APP_VERSION = '1.1.4'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -36,6 +36,7 @@
   const STATUSES = ['done', 'shortened', 'swapped', 'skipped'];
   const COUNTS_TOWARD_GOAL = { done: true, shortened: true, swapped: true };
   const LOG_FIELDS = ['date', 'week_start', 'time_selected_min', 'equipment', 'focus', 'type', 'status', 'actual_min', 'note'];
+  const MAX_ACTUAL_MIN = 300; // the screen's cap on actual minutes; the import keeps it too (1.1.4, review H-11)
   const TIME_ZONE = null; // decision 9 (2026-11-12): dates are the phone's local calendar day; 'America/Edmonton' was fixed here from 2026-10-04 to 2026-11-12
   const ROTATION_EPOCH = '2026-01-01';
 
@@ -98,10 +99,15 @@
     if (field !== '' || row.length) { row.push(field); rows.push(row); }
     return rows.filter(r => !(r.length === 1 && r[0] === ''));
   }
+  /* A cell that starts with =, +, - or @ gets a leading apostrophe on export (1.1.4, review H-11), so a spreadsheet never reads a note as a formula;
+     parseLog and parseSessions take it off again, so a round trip through the file is exact. */
+  const FORMULA_START = /^[=+\-@\t\r]/;
   function csvField(v) {
-    const s = v === null || v === undefined ? '' : String(v);
+    let s = v === null || v === undefined ? '' : String(v);
+    if (FORMULA_START.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
+  const unprefix = s => (typeof s === 'string' && s.length > 1 && s[0] === "'" && FORMULA_START.test(s.slice(1))) ? s.slice(1) : s;
 
   /* ---------- the library ---------- */
   function parseLibrary(csvText) {
@@ -264,7 +270,7 @@
       const line = i + 2;
       if (r.length !== SESSION_FIELDS.length) { errors.push('Line ' + line + ': expected ' + SESSION_FIELDS.length + ' fields, found ' + r.length + '.'); return; }
       const row = {};
-      SESSION_FIELDS.forEach((f, j) => { row[f] = r[j]; });
+      SESSION_FIELDS.forEach((f, j) => { row[f] = unprefix(r[j]); });
       ['order', 'done_sets', 'done_reps', 'done_time', 'energy', 'rotation_start'].forEach(f => { if (/^-?\d+$/.test(row[f])) row[f] = Number(row[f]); });
       if (/^\d+(\.\d+)?$/.test(row.load)) row.load = Number(row.load);
       const e = validateSessionRow(row, line);
@@ -381,27 +387,32 @@
     const am = row.actual_min;
     if (row.status === 'skipped' && !blank(am)) errs.push(at + 'a skipped entry has no minutes; leave actual_min blank.');
     if (row.status === 'shortened' && !blank(am) && Number(am) >= Number(row.time_selected_min)) errs.push(at + 'a shortened workout took fewer minutes than the ' + row.time_selected_min + ' selected; log it as done if it took the full time.');
+    if (!blank(am) && Number(am) > MAX_ACTUAL_MIN) errs.push(at + 'actual_min must be at most ' + MAX_ACTUAL_MIN + '.'); // the screen's cap (1.1.4, review H-11)
+    if (opts && opts.today && row.date > opts.today) errs.push(at + 'date must be today (' + opts.today + ') or earlier.'); // no entry from the future (1.1.4)
     return errs;
   }
   function serializeLog(rows) {
     return [LOG_FIELDS.join(',')].concat((rows || []).map(r => LOG_FIELDS.map(f => csvField(r[f])).join(','))).join('\n') + '\n';
   }
-  function parseLog(text) {
+  function parseLog(text, opts) {
     const rows = parseCSV(text);
-    if (!rows.length) return { rows: [], errors: ['The file is empty.'] };
-    if (rows[0].join(',') !== LOG_FIELDS.join(',')) return { rows: [], errors: ['The header must be exactly: ' + LOG_FIELDS.join(',')] };
-    const out = [], errors = [];
+    if (!rows.length) return { rows: [], errors: ['The file is empty.'], warnings: [] };
+    if (rows[0].join(',') !== LOG_FIELDS.join(',')) return { rows: [], errors: ['The header must be exactly: ' + LOG_FIELDS.join(',')], warnings: [] };
+    if (rows.length === 1) return { rows: [], errors: ['The file has a header and no entries; nothing to import.'], warnings: [] }; // a header alone offered to replace the log with nothing before 1.1.4 (review H-11)
+    const out = [], errors = [], warnings = [], lines = [];
     rows.slice(1).forEach((r, i) => {
       const line = i + 2;
       if (r.length !== LOG_FIELDS.length) { errors.push('Line ' + line + ': expected ' + LOG_FIELDS.length + ' fields, found ' + r.length + '.'); return; }
       const row = {};
-      LOG_FIELDS.forEach((f, j) => { row[f] = r[j]; });
+      LOG_FIELDS.forEach((f, j) => { row[f] = unprefix(r[j]); });
       if (/^\d+$/.test(row.time_selected_min)) row.time_selected_min = Number(row.time_selected_min);
       if (/^\d+$/.test(row.actual_min)) row.actual_min = Number(row.actual_min);
-      const e = validateLogRow(row, line);
-      if (e.length) errors.push.apply(errors, e); else out.push(row);
+      const e = checkLogRow(row, line, opts); // the same rules as the screen (1.1.4): the format, the status rules, the minutes cap, no future date
+      if (e.length) errors.push.apply(errors, e); else { out.push(row); lines.push(line); }
     });
-    return { rows: errors.length ? [] : out, errors };
+    const seen = {}; // identical rows are named, never refused: the file has no id column, so two alike entries can both be real (1.1.4)
+    out.forEach((row, k) => { const key = LOG_FIELDS.map(f => String(row[f])).join('\u0001'); if (seen[key]) warnings.push('Lines ' + seen[key] + ' and ' + lines[k] + ' are identical; both will be kept.'); else seen[key] = lines[k]; });
+    return { rows: errors.length ? [] : out, errors, warnings };
   }
 
   /* ---------- pools and the nearest-valid steps (workout-rules.md §4) ---------- */

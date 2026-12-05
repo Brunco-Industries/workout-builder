@@ -1055,7 +1055,7 @@
     const f = $('importFile').files && $('importFile').files[0];
     if (!f) return;
     const text = await f.text();
-    const parsed = E.parseLog(text);
+    const parsed = E.parseLog(text, { today: today() }); // the same rules as logging (1.1.4, review H-11): no future date, the minutes cap, the status rules; identical lines are named
     const area = $('importArea');
     if (parsed.errors.length) {
       const shown = parsed.errors.slice(0, 10);
@@ -1063,20 +1063,24 @@
         shown.map(e => '<li>' + esc(e) + '</li>').join('') + (parsed.errors.length > 10 ? '<li>… and ' + (parsed.errors.length - 10) + ' more</li>' : '') + '</ul></div>';
       return;
     }
-    area.innerHTML = '<div class="card"><h3>Replace the log on this phone?</h3><p>"' + esc(f.name) + '" holds <b>' + parsed.rows.length + '</b> entr' + (parsed.rows.length === 1 ? 'y' : 'ies') + '. This phone holds <b>' + ST.log.length + '</b>. Replacing keeps the goal and can be undone until the next change.</p>' +
+    const newLog = parsed.rows.map(r => Object.assign({ id: newId() }, r)), ids = new Set(newLog.map(r => r.id));
+    const relinked = relinkSessions(ST.sessions, newLog), orphans = relinked.filter(r => !ids.has(r.row_id)).length; // detail rows of entries the file does not hold go with them, instead of staying attached to a deleted id (1.1.4, review H-11)
+    area.innerHTML = '<div class="card"><h3>Replace the log on this phone?</h3><p>"' + esc(f.name) + '" holds <b>' + parsed.rows.length + '</b> entr' + (parsed.rows.length === 1 ? 'y' : 'ies') + '. This phone holds <b>' + ST.log.length + '</b>. Replacing keeps the goal and can be undone until the next change.' +
+      (orphans ? ' <b>' + orphans + '</b> exercise row' + (orphans === 1 ? '' : 's') + ' of the session record belong' + (orphans === 1 ? 's' : '') + ' to entries the file does not hold and will be removed; Undo import restores them.' : '') + '</p>' +
+      (parsed.warnings && parsed.warnings.length ? '<ul class="hint">' + parsed.warnings.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
       '<button class="btn" id="importGo" type="button">Replace with the file</button><button class="btn ghost" id="importCancel" type="button">Cancel</button></div>';
     $('importCancel').onclick = () => { area.innerHTML = ''; };
     $('importGo').onclick = () => {
-      S.importUndo = ST.log.slice();
-      ST.log = parsed.rows.map(r => Object.assign({ id: newId() }, r));
-      ST.sessions = relinkSessions(ST.sessions, ST.log); // the ids are new: detail rows re-attach to the entries of their date, in order
+      S.importUndo = { log: ST.log.slice(), sessions: ST.sessions.slice() };
+      ST.log = newLog;
+      ST.sessions = relinked.filter(r => ids.has(r.row_id)); // the ids are new: detail rows re-attach to the entries of their date, in order; the rest go with their entries
       ST.lastId = null;
       saveState(true);
       renderGoal(); renderBuild(); renderResult(); renderLog();
-      area.innerHTML = '<div class="ok">Imported ' + ST.log.length + ' entr' + (ST.log.length === 1 ? 'y' : 'ies') + ' from "' + esc(f.name) + '". <button class="btn small ghost" id="importUndoBtn" type="button">Undo import</button></div>';
+      area.innerHTML = '<div class="ok">Imported ' + ST.log.length + ' entr' + (ST.log.length === 1 ? 'y' : 'ies') + ' from "' + esc(f.name) + '"' + (orphans ? '; ' + orphans + ' exercise row' + (orphans === 1 ? '' : 's') + ' removed' : '') + '. <button class="btn small ghost" id="importUndoBtn" type="button">Undo import</button></div>';
       $('importUndoBtn').onclick = () => {
         if (!S.importUndo) { toast('The import can no longer be undone: the log changed since.'); area.innerHTML = ''; return; }
-        ST.log = S.importUndo; ST.sessions = relinkSessions(ST.sessions, ST.log); S.importUndo = null; ST.lastId = null; saveState();
+        ST.log = S.importUndo.log; ST.sessions = S.importUndo.sessions; S.importUndo = null; ST.lastId = null; saveState();
         renderGoal(); renderBuild(); renderResult(); renderLog(); area.innerHTML = ''; toast('Import undone');
       };
       toast('Imported ' + ST.log.length + ' entries');
