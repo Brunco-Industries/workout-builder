@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.2'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06)
+  const APP_VERSION = '1.1.3'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -274,6 +274,7 @@
   }
   /* The rows a logged workout writes: every main exercise in order, with what he did if PERFORM captured it, and the check-in answers. */
   function sessionRowsFromWorkout(w, logRow, performed) {
+    if (logRow && logRow.status === 'skipped') return []; // a skipped entry is a workout not done: no exercise rows (1.1.3, review H-12)
     const c = w.checkIn && w.checkIn.answers;
     const energy = c && !unanswered(c.energy) ? c.energy : '';
     const soreness = c && c.soreness ? AREAS.map(a => c.soreness[a.key] ? a.key + ':' + c.soreness[a.key] : '').filter(Boolean).join(';') : '';
@@ -370,6 +371,16 @@
     if (!STATUSES.includes(row.status)) errs.push(at + 'status must be one of ' + STATUSES.join(', ') + '.');
     const am = row.actual_min;
     if (!(am === '' || am === null || am === undefined || (/^\d+$/.test(String(am)) && Number(am) >= 1))) errs.push(at + 'actual_min must be blank or a whole number of at least 1.');
+    return errs;
+  }
+  /* The rules a new, corrected or imported entry must meet beyond its format (1.1.3, review H-12): the screen and the import use the same ones.
+     validateLogRow stays the format check that reading the stored record uses, so an entry saved under an older rule is never quarantined by a newer one. */
+  function checkLogRow(row, line, opts) {
+    const errs = validateLogRow(row, line), at = line ? 'Line ' + line + ': ' : '';
+    if (errs.length) return errs;
+    const am = row.actual_min;
+    if (row.status === 'skipped' && !blank(am)) errs.push(at + 'a skipped entry has no minutes; leave actual_min blank.');
+    if (row.status === 'shortened' && !blank(am) && Number(am) >= Number(row.time_selected_min)) errs.push(at + 'a shortened workout took fewer minutes than the ' + row.time_selected_min + ' selected; log it as done if it took the full time.');
     return errs;
   }
   function serializeLog(rows) {
@@ -1144,7 +1155,7 @@
     parseCSV, csvField, parseLibrary, findRow, rowAllowed, photosFor,
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,
-    validateSelections, validateGoal, validateLogRow, serializeLog, parseLog,
+    validateSelections, validateGoal, validateLogRow, checkLogRow, serializeLog, parseLog,
     allowedExercises, buildWorkout, workoutText, audit, swapExercise, wholeBodyLift, canPair, loadRank,
     ENERGY, AREAS, SORENESS, FOCUS_AREAS, validateCheckIn, checkInDecision,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,

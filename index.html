@@ -741,7 +741,7 @@
       focus: swapped ? swapped.focus : w.selections.focus, type: swapped ? swapped.type : w.selections.type,
       status, actual_min: '', note: [swapped ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : ''].filter(Boolean).join('; ')
     };
-    const errs = E.validateLogRow(row);
+    const errs = E.checkLogRow(row); // the format and the status rules, the same as an import (1.1.3)
     if (errs.length) { toast('Not recorded: ' + errs[0]); return; }
     ST.log.push(row);
     const performed = S.performed || (ST.pending && ST.pending.perform && ST.pending.perform.performed) || null; // what he entered, also after a reload mid-workout (1.1.1, review H-07): the stored workout in progress carries it
@@ -763,11 +763,11 @@
     el.innerHTML = '<div class="recorded"><h3>Recorded · ' + esc(E.focusLabel(row.focus)) + ' · ' + esc(E.typeLabel(row.type)) + ' · ' + esc(row.status) + '</h3>' +
       '<p class="ok" id="recCount">' + counts + ' This week: <b>' + count + (ST.goal !== null ? ' of ' + ST.goal : '') + '</b>.</p>' +
       '<p class="hint" id="recDetail">' + esc(detailLine(row)) + '</p>' +
-      '<div class="row" style="margin:8px 0 2px"><span class="lbl">How did the time go?</span><div class="chips" id="timeFeel"></div></div>' +
+      (row.status === 'skipped' ? '<p class="hint" style="margin:8px 0 4px">A skipped entry has no minutes and no exercise rows.</p>' : '<div class="row" style="margin:8px 0 2px"><span class="lbl">' + (row.status === 'shortened' ? 'Minutes you did (fewer than ' + row.time_selected_min + ')' : 'How did the time go?') + '</span><div class="chips" id="timeFeel"></div></div>') +
       '<p class="hint" id="recSaved" style="margin:8px 0 4px">' + esc(savedLine()) + '</p>' +
       '<details><summary class="hint">Show the saved row</summary><table class="rowtbl" id="rowTbl"></table></details>' +
       '<div class="field"><label for="dateIn" class="lbl">Date trained</label><input id="dateIn" type="date" value="' + esc(row.date) + '" max="' + esc(today()) + '"></div>' +
-      '<div class="field"><label for="minIn" class="lbl">Actual minutes</label><input id="minIn" type="number" inputmode="numeric" min="1" max="300" placeholder="optional, blank stays blank" value="' + esc(row.actual_min) + '"></div>' +
+      (row.status === 'skipped' ? '' : '<div class="field"><label for="minIn" class="lbl">Actual minutes</label><input id="minIn" type="number" inputmode="numeric" min="1" max="300" placeholder="optional, blank stays blank" value="' + esc(row.actual_min) + '"></div>') +
       '<div class="field"><label for="noteIn" class="lbl">Note</label><input id="noteIn" type="text" placeholder="optional, your words" value="' + esc(row.note) + '"></div>' +
       '<p class="ferr" id="recErr" hidden></p>' +
       '<button class="btn ghost" id="undoBtn" type="button">Undo this entry</button></div>';
@@ -778,20 +778,23 @@
     const refreshCount = () => { const c = E.weeklyCount(ST.log, today()); $('recCount').innerHTML = counts + ' This week: <b>' + c + (ST.goal !== null ? ' of ' + ST.goal : '') + '</b>.'; };
     /* Minutes first, one tap. "About right" records the selected minutes as actual; the other two ask for the number. The chips reflect whatever number is recorded; a blank stays blank. */
     const feelState = () => row.actual_min === '' ? null : (Number(row.actual_min) === Number(row.time_selected_min) ? 'right' : Number(row.actual_min) > Number(row.time_selected_min) ? 'over' : 'short');
-    const feel = () => chipRow('timeFeel', [['right', 'About right'], ['over', 'Ran over'], ['short', 'Cut short']], k => feelState() === k, k => {
+    /* The chips follow the status (1.1.3, review H-12): done and swapped offer About right, Ran over and Cut short; shortened only Cut short, since it took fewer minutes than selected; skipped has no minutes. */
+    const chips = row.status === 'shortened' ? [['short', 'Cut short']] : [['right', 'About right'], ['over', 'Ran over'], ['short', 'Cut short']];
+    const feel = () => { if (!$('timeFeel')) return; chipRow('timeFeel', chips, k => feelState() === k, k => {
       if (k === 'right') { row.actual_min = Number(row.time_selected_min); $('minIn').value = row.actual_min; $('recErr').hidden = true; saveState(); tbl(); feel(); return; }
       $('minIn').placeholder = k === 'over' ? 'how many minutes did it take?' : 'how many minutes did you do?'; $('minIn').focus(); feel();
-    });
+    }); };
     tbl(); feel();
     $('dateIn').onchange = () => {
       const v = $('dateIn').value, e = $('recErr');
       if (!E.isDate(v) || v > today()) { e.hidden = false; e.textContent = 'The date must be a real day, today or earlier.'; $('dateIn').value = row.date; return; }
       e.hidden = true; row.date = v; row.week_start = E.mondayOf(v); saveState(); tbl(); renderGoal(); renderResult(); refreshCount();
     };
-    $('minIn').oninput = () => {
+    if ($('minIn')) $('minIn').oninput = () => {
       const v = $('minIn').value.trim(), e = $('recErr');
-      if (v !== '' && (!/^\d+$/.test(v) || Number(v) < 1)) { e.hidden = false; e.textContent = 'Actual minutes must be a whole number of at least 1, or left blank.'; return; }
-      e.hidden = true; row.actual_min = v === '' ? '' : Number(v); saveState(); tbl(); feel();
+      const trial = Object.assign({}, row, { actual_min: v === '' ? '' : (/^\d+$/.test(v) ? Number(v) : v) }), errs = E.checkLogRow(trial); // the same rules as an import (1.1.3)
+      if (errs.length) { e.hidden = false; e.textContent = errs[0]; return; }
+      e.hidden = true; row.actual_min = trial.actual_min; saveState(); tbl(); feel();
     };
     $('noteIn').oninput = () => { row.note = $('noteIn').value; saveState(); tbl(); };
     $('undoBtn').onclick = () => {
@@ -828,7 +831,7 @@
     b += '<section class="card"><h3>' + esc(E.longDate(row.date)) + ' · ' + esc(E.focusLabel(row.focus)) + ' · ' + esc(E.typeLabel(row.type)) + ' · ' + esc(row.status) + '</h3>' +
       '<p class="hint">' + esc(eqLabel) + ' · ' + row.time_selected_min + ' min selected' + (row.note ? ' · ' + esc(row.note) : '') + '. Entry ' + (idx + 1) + ' of ' + rows.length + '.</p>' +
       '<div class="field"><label for="hDate" class="lbl">Date trained</label><input id="hDate" type="date" value="' + esc(row.date) + '" max="' + esc(today()) + '"></div>' +
-      '<div class="field"><label for="hMin" class="lbl">Actual minutes</label><input id="hMin" type="number" inputmode="numeric" min="1" max="300" placeholder="blank stays blank" value="' + esc(v0(row.actual_min)) + '"></div>' +
+      '<div class="field"><label for="hMin" class="lbl">Actual minutes</label><input id="hMin" type="number" inputmode="numeric" min="1" max="300" ' + (row.status === 'skipped' ? 'disabled placeholder="a skipped entry has no minutes"' : 'placeholder="blank stays blank"') + ' value="' + esc(v0(row.actual_min)) + '"></div>' +
       '<div class="field"><label for="hNote" class="lbl">Note</label><input id="hNote" type="text" placeholder="your words" value="' + esc(row.note) + '"></div>' +
       '<p class="ferr" id="hErr" hidden></p></section>';
     b += '<section class="card"><h3>Detail</h3>';
@@ -860,8 +863,9 @@
     };
     $('hMin').oninput = () => {
       const val = $('hMin').value.trim(), e = $('hErr');
-      if (val !== '' && (!/^\d+$/.test(val) || Number(val) < 1)) { e.hidden = false; e.textContent = 'Actual minutes must be a whole number of at least 1, or left blank.'; return; }
-      e.hidden = true; row.actual_min = val === '' ? '' : Number(val); after();
+      const trial = Object.assign({}, row, { actual_min: val === '' ? '' : (/^\d+$/.test(val) ? Number(val) : val) }), errs = E.checkLogRow(trial); // the same rules as logging and importing (1.1.3)
+      if (errs.length) { e.hidden = false; e.textContent = errs[0]; return; }
+      e.hidden = true; row.actual_min = trial.actual_min; after();
     };
     $('hNote').oninput = () => { row.note = $('hNote').value; after(); };
     v.querySelectorAll('table.dtl [data-f]').forEach(inp => inp.onchange = () => {
@@ -903,7 +907,7 @@
   function recordOffline(status) {
     const d = today();
     const row = { id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: O.sel.time, equipment: O.sel.equipment, focus: O.sel.focus, type: O.sel.type, status, actual_min: '', note: 'logged without a build' };
-    const errs = E.validateLogRow(row);
+    const errs = E.checkLogRow(row);
     if (errs.length) { const e = $('oErr'); e.hidden = false; e.textContent = 'Not recorded: ' + errs[0]; return; }
     ST.log.push(row); ST.lastId = row.id; O.open = false; S.result = null; S.stale = false; saveState();
     renderOffline(); renderGoal(); renderResult(); renderLog();

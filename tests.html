@@ -412,6 +412,14 @@
     return { actual: a.join(' · ') + ' for "' + ex + '" (set steps ' + (i1 + 1) + ' and ' + (i2 + 1) + ', rest ' + (rest + 1) + ', other "' + other.exercise + '")', pass: eq(a, [1, 2, 0, 0]) && i2 > i1 };
   });
 
+  await check('U38', 'statuses and minutes (1.1.3, review H-12): checkLogRow refuses minutes on a skipped entry and minutes at or above the selection on a shortened one, keeps the format rules and accepts the rest; a skipped entry writes no exercise rows', 'skipped+45 refused; shortened 45 of 45 refused; shortened 30 of 45 ok; done 45 of 45 ok; 17 min refused (format); skipped → 0 session rows, done → one per exercise', () => {
+    const mk = (status, am, t) => row('2026-10-05', 'upper', status, { time_selected_min: t || 45, actual_min: am === undefined ? '' : am });
+    const a = [E.checkLogRow(mk('skipped', 45)).length, E.checkLogRow(mk('shortened', 45)).length, E.checkLogRow(mk('shortened', 30)).length, E.checkLogRow(mk('done', 45)).length, E.checkLogRow(mk('done', '', 17)).length];
+    const w = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY);
+    const none = E.sessionRowsFromWorkout(w, { id: 'x', date: TODAY, status: 'skipped' }, null).length, some = E.sessionRowsFromWorkout(w, { id: 'x', date: TODAY, status: 'done' }, null).length;
+    return { actual: 'errors ' + a.join('/') + '; skipped → ' + none + ' rows, done → ' + some + '; "' + E.checkLogRow(mk('skipped', 45))[0] + '"', pass: a[0] === 1 && a[1] === 1 && a[2] === 0 && a[3] === 0 && a[4] >= 1 && none === 0 && some === w.main.items.length };
+  });
+
   /* ---- exhaustive sweeps ---- */
   const sweep = (label, machinesFor) => {
     let n = 0, bad = 0, notes = 0, texts = []; const samples = [];
@@ -578,6 +586,19 @@
     const set = app2.state().pending.perform.performed[sx] || {};
     const ok = station.sets === 1 && first.sets === 1 && second.sets === 1 && ex2 !== ex && set.sets === 1;
     return { actual: '"' + ex + '" after Done early ×3 with Back: ' + JSON.stringify(station) + '; next station "' + ex2 + '": ' + JSON.stringify(second) + ', first still ' + JSON.stringify(first) + '; set "' + sx + '" after Done set ×2 with Back: ' + JSON.stringify(set), pass: ok };
+  });
+  await check('S6', 'SCREEN statuses (1.1.3, review H-12): log Shortened, then type 45 and 30 into Actual minutes; build again and log Skipped', 'the shortened card offers Cut short only, refuses 45 (the selection) and saves 30; the skipped entry has no minutes field and no exercise rows', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    await app.tap('Shortened');
+    const chips = Array.from(app.doc.querySelectorAll('#timeFeel .chip')).map(b => b.textContent.trim());
+    const type = async v => { const inp = app.$('minIn'); inp.value = v; inp.dispatchEvent(new app.win.Event('input')); await sleep(100); };
+    await type('45'); const err = app.$('recErr').textContent, after45 = app.state().log[0].actual_min;
+    await type('30'); const after30 = app.state().log[0].actual_min;
+    await app.tap(/^Build the 45/); await app.tap('Skipped');
+    const s = app.state(), sk = s.log.find(r => r.status === 'skipped') || {}, rows = s.sessions.filter(x => x.row_id === sk.id).length, noField = !app.$('minIn');
+    const ok = eq(chips, ['Cut short']) && /fewer minutes/.test(err) && after45 === '' && after30 === 30 && !!sk.id && rows === 0 && noField;
+    return { actual: 'chips ' + JSON.stringify(chips) + '; 45 → "' + err.slice(0, 70) + '", saved ' + JSON.stringify(after45) + '; 30 → saved ' + JSON.stringify(after30) + '; skipped: ' + rows + ' exercise rows, minutes field ' + (noField ? 'absent' : 'PRESENT'), pass: ok };
   });
   closeApp();
 
