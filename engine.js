@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.6'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13)
+  const APP_VERSION = '1.1.7'; // the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09)
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -966,7 +966,7 @@
      Replace one main exercise with the next allowed row, in library order and wrapping, of the same pattern and load class that is not
      already in the workout. The sum, the doses, the pairing rules and the order hold because the replacement shares the row's pattern and
      load class; a cardio modality swaps to the next alternative. Returns the changed workout, or null when no other row fits. */
-  function swapExercise(library, w, name) {
+  function swapContext(library, w, name) {
     const sel = w.selections;
     const segs = w.main.segments || [w.main];
     let seg = null, k = -1;
@@ -981,7 +981,14 @@
     if (seg.kind !== 'cardio' && sel.focus === 'total') base = base.concat(upperLowerRows(library, sel, segType).filter(r => !base.some(b => b.name === r.name)));
     const fits = r => r.name !== cur.name && !usedNames.has(r.name) && (seg.kind === 'cardio' || (r.pattern === cur.pattern && r.loadClass === cur.loadClass)) && (!partner || canPair(partner, r));
     const cands = base.filter(fits).sort((a, b) => a.index - b.index);
-    if (!cands.length) return null;
+    return { sel, segs, seg, k, cur, base, segType, cands };
+  }
+  /* The rows a swap could bring in (1.1.7, review H-09): the screen shows the swap control only where there is at least one, instead of a control that answers "nothing fits". */
+  function swapCandidates(library, w, name) { const c = swapContext(library, w, name); return c ? c.cands.map(r => r.name) : []; }
+  function swapExercise(library, w, name) {
+    const c = swapContext(library, w, name);
+    if (!c || !c.cands.length) return null;
+    const segs = c.segs, seg = c.seg, k = c.k, cur = c.cur, base = c.base, segType = c.segType, cands = c.cands;
     const next = cands.find(r => r.index > cur.index) || cands[0];
     const it = seg.items[k], old = it.name;
     it.name = next.name; it.note = next.notes; it.pattern = next.pattern;
@@ -1167,7 +1174,7 @@
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,
     validateSelections, validateGoal, validateLogRow, checkLogRow, serializeLog, parseLog,
-    allowedExercises, buildWorkout, workoutText, audit, swapExercise, wholeBodyLift, canPair, loadRank,
+    allowedExercises, buildWorkout, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, loadRank,
     ENERGY, AREAS, SORENESS, FOCUS_AREAS, validateCheckIn, checkInDecision,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
     performSteps, shownFrom, shownBefore, setsDone, lastSessionTemplate, templateCandidates,

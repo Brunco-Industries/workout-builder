@@ -514,7 +514,7 @@
       (S.offered ? '<div class="stale-note">Built on ' + esc(E.longDate(w.date)) + ' and not logged. Log it below, or <button type="button" class="linkbtn" id="dismissBtn">dismiss it</button>.</div>' : '');
     // The main block is one or more segments (decision 4): each with its own intro, rows and tail. Older stored builds have no segments list.
     // Each main exercise carries a swap control (decision 5): the next allowed row of the same pattern and load class. It replaces "Also fits".
-    const swapBtn = i => S.stale ? '' : ' <button type="button" class="linkbtn swapbtn" data-name="' + esc(i.name) + '" aria-label="Swap ' + esc(i.name) + '">swap</button>';
+    const swapBtn = i => (S.stale || !E.swapCandidates(LIB, w, i.name).length) ? '' : ' <button type="button" class="linkbtn swapbtn" data-name="' + esc(i.name) + '" aria-label="Swap ' + esc(i.name) + '">swap</button>'; // only where another row fits (1.1.7, review H-09)
     // "Last time" (§10): what he recorded the last time the exercise came up, before this build's date; shown, never turned into a target
     const lastLine = i => { const lt = E.lastTime(ST.sessions, i.name, { before: w.date }); return lt ? '<small>Last time, ' + esc(E.longDate(lt.date)) + ': ' + esc(lt.text) + '</small>' : ''; };
     const dropBtn = i => (S.stale || !w.template) ? '' : ' <button type="button" class="linkbtn dropbtn" data-name="' + esc(i.name) + '" aria-label="Drop ' + esc(i.name) + '">drop</button>';
@@ -974,7 +974,7 @@
   }
   /* Exercise pictures (0.8.0): bundled with the app, stored on the phone for offline use only when he asks, on the main screen's question or the You screen's
      button (1.1.6, review H-13; until then they were stored quietly after load). The count comes from the cache itself; nothing is assumed. */
-  const PIC_CACHE = 'workout-builder-' + E.APP_VERSION;
+  const PIC_CACHE = TEST ? 'workout-builder-test' : 'workout-builder-' + E.APP_VERSION; // test mode keeps its pictures apart from the app's own cache
   const picPath = f => 'img/' + f;
   async function storedPics() {
     try {

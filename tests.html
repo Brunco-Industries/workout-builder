@@ -432,6 +432,19 @@
     return { actual: 'future "' + (future.errors[0] || '') + '"; 999 "' + (big.errors[0] || '') + '"; skipped "' + (sk.errors[0] || '').slice(0, 60) + '"; header-only "' + (head.errors[0] || '') + '"; identical: ' + same.rows.length + ' rows, warnings ' + JSON.stringify(same.warnings) + '; note in the file ' + JSON.stringify((csv.split('\n')[1] || '').split(',').pop()) + ' → ' + JSON.stringify(back.rows[0] && back.rows[0].note) + '; session "-5 min easy" → ' + JSON.stringify(sback.rows[0] && sback.rows[0].prescribed), pass: ok };
   });
 
+  await check('U40', 'swap candidates (1.1.7, review H-09): over every main exercise of the 150 default builds at 30 and 60 min, swapCandidates is non-empty exactly when swapExercise finds a row; the count without a swap is reported', 'items > 0; 0 disagreements; some items without a swap (the library\'s depth), named by equipment', () => {
+    let items = 0, none = 0, disagree = 0; const per = {};
+    [30, 60].forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
+      const w = E.buildWorkout(lib, sel(t, e.key, f.key, ty.key), [], TODAY);
+      w.main.items.forEach(it => {
+        items++; const c = E.swapCandidates(lib, w, it.name).length, r = E.swapExercise(lib, JSON.parse(JSON.stringify(w)), it.name);
+        if ((c > 0) !== !!r) disagree++;
+        if (!c) { none++; per[e.key] = (per[e.key] || 0) + 1; }
+      });
+    }))));
+    return { actual: items + ' items; ' + none + ' without a swap (' + Object.keys(per).map(k => k + ' ' + per[k]).join(', ') + '); ' + disagree + ' disagreements', pass: items > 0 && disagree === 0 };
+  });
+
   /* ---- exhaustive sweeps ---- */
   const sweep = (label, machinesFor) => {
     let n = 0, bad = 0, notes = 0, texts = []; const samples = [];
@@ -644,18 +657,29 @@
     return { actual: 'asked first ' + asked + '; after Skip: set-up ' + (planShown ? 'shown' : 'HIDDEN') + ', strip "' + strip0.slice(0, 40) + '"; after a log "' + strip1.slice(0, 40) + '"; the question returns on reload: ' + !noQuestion + '; goal 1 with two logged: "' + strip2.slice(0, 50) + '", aria "' + aria + '"', pass: ok };
   });
   await check('S9', 'SCREEN the pictures are stored only on his word (1.1.6, review H-13): on a fresh open the question is on the main screen; Not now records the choice, removes the card and stores nothing; after a reload the question does not return; Store now records "store"', 'card present with Store now and Not now; after Not now: choice "later", no card, no picture cache; after reload: no card; Store now → choice "store"', async () => {
+    await caches.delete('workout-builder-test'); // the test page's own picture cache, never the app's
     const app = await openApp();
     await app.tap('Skip for now');
     const card = !!app.$('picsYes') && !!app.$('picsNo') && app.state().pics === null;
     await app.tap('picsNo'); await sleep(600);
-    const laterVal = app.state().pics, later = laterVal === 'later', gone = !app.$('picsYes'), noCache = !(await app.win.caches.has('workout-builder-' + E.APP_VERSION));
+    const laterVal = app.state().pics, later = laterVal === 'later', gone = !app.$('picsYes'), noCache = !(await caches.has('workout-builder-test'));
     const re = await openApp(true);
     const stays = !re.$('picsYes');
     const app2 = await openApp();
     await app2.tap('Skip for now'); await app2.tap('picsYes');
-    const store = app2.state().pics === 'store';
+    const storeVal = app2.state().pics, store = storeVal === 'store';
+    closeApp(); await caches.delete('workout-builder-test'); // stop the store and leave nothing behind
     const ok = card && later && gone && noCache && stays && store;
-    return { actual: 'card ' + (card ? 'present' : 'ABSENT') + '; Not now → ' + JSON.stringify(laterVal) + ', card ' + (gone ? 'gone' : 'STILL THERE') + ', picture cache ' + (noCache ? 'absent' : 'PRESENT') + '; after reload card ' + (stays ? 'absent' : 'BACK') + '; Store now → ' + JSON.stringify(app2.state().pics), pass: ok };
+    return { actual: 'card ' + (card ? 'present' : 'ABSENT') + '; Not now → ' + JSON.stringify(laterVal) + ', card ' + (gone ? 'gone' : 'STILL THERE') + ', picture cache ' + (noCache ? 'absent' : 'PRESENT') + '; after reload card ' + (stays ? 'absent' : 'BACK') + '; Store now → ' + JSON.stringify(storeVal), pass: ok };
+  });
+  await check('S10', 'SCREEN swap only where a row fits (1.1.7, review H-09): build 30 · Bodyweight only · Upper body · Endurance, whose stations leave at most one of the five allowed rows unused; then 45 · Full gym · Upper body · Strength', 'each build shows a swap control on exactly the rows that have a candidate; in the first at least one row has none', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(30, 'bodyweight-only', 'upper', 'endurance'); await app.tap(/^Build the 30/);
+    const w1 = app.state().pending.result, n1 = w1.main.items.length, b1 = app.doc.querySelectorAll('.swapbtn').length, c1 = w1.main.items.filter(i => E.swapCandidates(lib, w1, i.name).length).length;
+    await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const w2 = app.state().pending.result, b2 = app.doc.querySelectorAll('.swapbtn').length, c2 = w2.main.items.filter(i => E.swapCandidates(lib, w2, i.name).length).length;
+    const ok = n1 > 0 && c1 < n1 && b1 === c1 && c2 > 0 && b2 === c2;
+    return { actual: 'bodyweight circuit: ' + n1 + ' rows, ' + c1 + ' with a candidate, ' + b1 + ' swap controls; full gym strength: ' + w2.main.items.length + ' rows, ' + c2 + ' with a candidate, ' + b2 + ' swap controls', pass: ok };
   });
   closeApp();
 
