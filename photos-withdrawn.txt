@@ -1,0 +1,10 @@
+# Pictures withdrawn from the app on 2026-12-05 (review H-10): the picture does not show the position its row's how_to describes.
+# The files stay in img/ and the originals in the private project; build-photos.sh leaves these names out of photos.js. See governance/photo-recheck-2026-12-05.csv.
+021-start.jpg
+039-start.jpg
+039-end.jpg
+066-start.jpg
+067-end.jpg
+068-start.jpg
+076-end.jpg
+077-start.jpg
