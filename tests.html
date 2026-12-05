@@ -534,6 +534,20 @@
     const ok = /holds 2 entries/.test(offer) && s.log.length === 2 && s.log[0].date === mon && /1 of 2/.test(strip);
     return { actual: 'offer "' + squash(offer).slice(0, 70) + '…"; log ' + s.log.length + ' rows; strip "' + strip.slice(0, 50) + '"', pass: ok };
   });
+  await check('S4', 'SCREEN reload mid-workout, then log (1.1.1, review H-07): Start, Done set on the first set, reload the page, tap Shortened without resuming', 'the entry keeps what was entered: that exercise\'s row has done_sets 1 and the card says "1 with what you did"', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const steps = E.performSteps(app.state().pending.result, lib);
+    await app.tap('Start the workout');
+    let guard = 0; while (steps[app.state().pending.perform.i].kind !== 'set' && guard++ < 20) await app.tap('pNext');
+    const ex = steps[app.state().pending.perform.i].exercise;
+    await app.tap('pDone');
+    const re = await openApp(true);
+    await re.tap('Shortened');
+    const s = re.state(), r = s.log[0] || {}, rows = s.sessions.filter(x => x.row_id === r.id), mine = rows.find(x => x.exercise === ex) || {}, card = re.$('logArea').innerText;
+    const ok = r.status === 'shortened' && mine.done_sets === 1 && /1 with what you did/.test(card);
+    return { actual: 'row ' + r.status + '; "' + ex + '" done_sets ' + JSON.stringify(mine.done_sets) + ' of ' + rows.length + ' rows; card "' + (card.match(/Details saved[^.]*\./) || [''])[0] + '"', pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */

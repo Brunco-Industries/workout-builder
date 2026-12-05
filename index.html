@@ -741,7 +741,8 @@
     const errs = E.validateLogRow(row);
     if (errs.length) { toast('Not recorded: ' + errs[0]); return; }
     ST.log.push(row);
-    E.sessionRowsFromWorkout(w, row, S.performed || null).forEach(s => ST.sessions.push(s)); // RECORD: the exercises as built, with what he did if the workout was performed
+    const performed = S.performed || (ST.pending && ST.pending.perform && ST.pending.perform.performed) || null; // what he entered, also after a reload mid-workout (1.1.1, review H-07): the stored workout in progress carries it
+    E.sessionRowsFromWorkout(w, row, performed).forEach(s => ST.sessions.push(s)); // RECORD: the exercises as built, with what he did if the workout was performed
     S.performed = null; ST.lastId = row.id; S.swapping = false; ST.pending = null; S.offered = false; saveState();
     renderGoal(); renderBuild(); renderResult(); renderLog(); // renderBuild: the "Start from last time" offer follows the record
     const r = $('logArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
