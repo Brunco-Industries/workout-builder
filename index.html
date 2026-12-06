@@ -93,7 +93,8 @@
   .block ol li small{display:block;color:var(--muted);font-size:.82rem}
   .note{font-size:.86rem;color:var(--muted);margin:0 0 6px}
   .small{font-size:.86rem;color:var(--muted);margin:6px 0 0}
-  .safety{font-size:.84rem;color:var(--muted);margin:8px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)} /* the standing line (1.1.9): on the workout and on every step */
+  .safety{font-size:.84rem;color:var(--muted);margin:8px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)} /* the standing line (1.1.9): on the workout and on every step; from 1.1.16 at the top of the card and in the pinned log bar */
+  .logwrap .safety{margin:0 0 6px;padding:4px 8px;font-size:.76rem;line-height:1.3}
   .core{background:var(--core);border-radius:10px;padding:8px 10px;margin-top:8px}
   .check{font-weight:700;margin:8px 0 2px}
   .meta{font-size:.95rem;margin:8px 0;display:grid;gap:4px}
@@ -232,6 +233,7 @@
   /* Pictures (0.8.0): the files bundled in img/, listed by photos.js. A row's photo number names its start and end picture; photosFor returns only the files that exist.
      They are generated illustrations, checked against the team's descriptions and not reviewed by a professional: an illustration of the move, never a target. */
   const PHOTOS = new Set(Array.isArray(window.EXERCISE_PHOTOS) ? window.EXERCISE_PHOTOS : []);
+  const SAFETY_SHORT = 'Not medical advice. Stop if you feel sharp pain, and see a professional.'; // the standing line's short form for the pinned log bar (1.1.16); the full line is E.SAFETY_LINE
   function photosHtml(name) {
     const p = E.photosFor(LIB, name, PHOTOS); if (!p) return '';
     const fig = (src, cap) => '<figure><img src="' + esc(src) + '" alt="' + esc(name + ', ' + cap.toLowerCase()) + '" loading="lazy" width="800" height="533"><figcaption>' + cap + '</figcaption></figure>';
@@ -555,12 +557,13 @@
     el.innerHTML = stale + '<div class="result' + (S.stale ? ' stale' : '') + '">' +
       '<p class="title">' + esc(w.header.focus) + ' · ' + esc(w.header.type) + (w.header.typeChanged ? ' <span class="sub">(you chose ' + esc(w.header.chosenType) + ')</span>' : '') + ' · ' + w.header.total + ' min</p>' +
       '<p class="sub">' + esc(w.header.equipment) + (w.header.showsMachines ? (w.header.machines.length ? ' · machines: ' + esc(w.header.machines.map(m => (E.MACHINE_LABELS[m] || m).toLowerCase()).join(', ')) : ' · no machines ticked') : '') + '</p>' +
+      '<p class="safety">' + esc(w.safety || E.SAFETY_LINE) + '</p>' + // the standing line opens the card (1.1.16, Stephen's report: at the end it sat a screen below the pinned log bar)
       (anyPics ? '<p class="sub"><button type="button" class="linkbtn" id="picsBtn">' + (S.pics ? 'Hide pictures and descriptions' : 'Show pictures and descriptions') + '</button>' + (S.pics ? ' · generated illustrations of each move with the team\'s description, not reviewed by a professional; never a target' : '') + '</p>' : '') +
       w.notes.map(n => '<div class="subst">' + esc(n) + '</div>').join('') +
       '<section class="block"><h4>Warm-up <span class="min">' + b.warmup + ' min</span></h4>' + list(w.warmup) + '</section>' +
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
       '<section class="block"><h4>Cool-down <span class="min">' + b.cooldown + ' min</span></h4>' + list(w.cooldown.stretch) +
-        '<div class="core"><h5>Core <span class="min">' + w.cooldown.core.minutes + ' min</span></h5>' + list(w.cooldown.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.cooldown.core.tail) + '</p></div></section>' + '<p class="safety">' + esc(w.safety || E.SAFETY_LINE) + '</p>' +
+        '<div class="core"><h5>Core <span class="min">' + w.cooldown.core.minutes + ' min</span></h5>' + list(w.cooldown.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.cooldown.core.tail) + '</p></div></section>' +
       (S.stale ? '' : '<p><button type="button" class="btn" id="startBtn">' + (ST.pending && ST.pending.perform ? 'Resume the workout (step ' + (ST.pending.perform.i + 1) + ')' : 'Start the workout') + '</button><span class="small">One exercise at a time, with the rests and intervals timed. What you enter is kept with the entry; nothing is assumed.</span></p>') +
       (S.stale || w.template ? '' : '<p><button type="button" class="btn ghost small" id="anotherBtn">Build another</button> <span class="small">Different exercises for the same choices: the rotation moves on by the ' + w.main.items.length + ' used here, and only the workout on screen can be logged.</span></p>') +
       '<div class="meta"><div>Last trained ' + esc(w.header.focus) + ': <b>' + (lt ? esc(E.longDate(lt)) : 'no record yet') + '</b></div>' +
@@ -762,7 +765,7 @@
       return;
     }
     el.classList.add('sticky');
-    el.innerHTML = '<div class="logwrap"><span class="lbl">Log this workout</span><div class="logbar">' +
+    el.innerHTML = '<div class="logwrap"><p class="safety">' + esc(SAFETY_SHORT) + '</p><span class="lbl">Log this workout</span><div class="logbar">' + // the short form rides with the pinned bar (1.1.16), so it is on screen whenever he can log
       '<button type="button" data-status="done">Done</button><button type="button" data-status="shortened">Shortened</button><button type="button" data-status="swapped">Swapped</button><button type="button" data-status="skipped">Skipped</button></div>' +
       '<p class="hint" style="margin:6px 0 0">Done: as built. Shortened: the same focus and type in less time. Swapped: you trained a different focus or type. Skipped: you did not train, and it does not count.</p></div>';
     el.querySelectorAll('[data-status]').forEach(b => {

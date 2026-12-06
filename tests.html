@@ -799,6 +799,14 @@
     const ok = /Not enough Strength exercises for 40 minutes/.test(card1) && has30 && title1 === 'Upper body · Strength, then Power · 40 min' && r1.type === 'strength' && r1.note === 'built as Strength, then Power' && /No Strength exercises for this selection/.test(card2) && /^Core only · Endurance \(you chose Strength\) · 15 min$/.test(title2) && r2.type === 'endurance' && r2.note === 'selected: core/strength';
     return { actual: 'card 1 "' + card1.slice(0, 50) + '…", 30-min offer ' + (has30 ? 'present' : 'ABSENT') + '; accepted title "' + title1 + '", entry ' + r1.type + ' "' + r1.note + '"; card 2 "' + card2.slice(0, 45) + '…"; accepted title "' + title2 + '", entry ' + r2.type + ' "' + r2.note + '"', pass: ok };
   });
+  await check('S15', 'SCREEN the safety line where he can see it (1.1.16, Stephen\'s report): build 45 · Full gym · Upper body · Strength at phone width', 'the full line sits within 300 px of the top of the workout card, and a short form sits inside the pinned log bar; before 1.1.16 the line was about 1,050 px down, below what the pinned bar shows', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const res = app.doc.querySelector('#resultArea .result'), saf = app.doc.querySelector('#resultArea .safety'), bar = app.doc.querySelector('#logArea .logwrap .safety');
+    const offset = saf && res ? Math.round(saf.getBoundingClientRect().top - res.getBoundingClientRect().top) : null, sticky = app.$('logArea').classList.contains('sticky');
+    const ok = offset !== null && offset < 300 && saf.textContent === E.SAFETY_LINE && !!bar && /sharp pain/.test(bar.textContent) && sticky;
+    return { actual: 'full line ' + (saf ? offset + ' px below the card top' : 'ABSENT') + '; log bar ' + (sticky ? 'pinned' : 'NOT pinned') + ' with ' + (bar ? '"' + bar.textContent + '"' : 'NO line'), pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */
