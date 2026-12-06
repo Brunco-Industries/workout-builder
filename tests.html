@@ -42,7 +42,7 @@
   const throwsRange = fn => { try { fn(); return false; } catch (e) { return e instanceof RangeError; } };
   const lib = E.parseLibrary(window.EXERCISE_LIBRARY_CSV);
   const TODAY = '2026-10-06'; // Tuesday
-  const sel = (time, equipment, focus, type, machines) => ({ time, equipment, focus, type, machines: machines || (E.DEFAULT_MACHINES[equipment] || []).slice() });
+  const sel = (time, equipment, focus, type, machines, finisher) => ({ time, equipment, focus, type, machines: machines || (E.DEFAULT_MACHINES[equipment] || []).slice(), finisher: finisher || 0 });
   const names = w => [].concat(w.warmup, w.main.items, w.core.items, w.cooldown.stretch).map(i => i.name);
   /* The loops over every combination (1.1.10): a selection that does not fill as asked is refused by the engine; tryBuild returns null for it and otherwise builds what he would get after accepting the offer (the type change or the mix allowed), so pairing, order and ramp-up are still checked on those builds. */
   const tryBuild = (s, opts) => { try { return E.buildWorkout(lib, s, [], TODAY, Object.assign({ allowMixed: true, allowTypeChange: true }, opts || {})); } catch (e) { if (e instanceof E.FitError) return null; throw e; } };
@@ -699,6 +699,50 @@
     return { actual: n + ' builds; ' + bad.length + ' wrong' + (bad.length ? ' (e.g. ' + bad.slice(0, 3).join(' || ') + ')' : '') + '; 30 · Dumbbells only · Upper body · Strength after the main block: ' + sample, pass: n > 1000 && bad.length === 0 && /^Core: .* → Cool-down: /.test(sample) };
   });
 
+  await check('U55', 'the cardio finisher (decision 17; Stephen, 2026-12-06: "10 mins with the option to extend"; 1.1.32, team details [PROPOSED] row 35): every default selection outside the Cardio focus with room for one, built with a 10-minute finisher as asked or from the offer; the extension at 45 · Full gym · Upper body · Strength; the refusals; the session record; a reduced build; a swap of the finisher; a type change; a template with a cardio row', 'every build: the finisher is the last segment, a Cardio block of the session type holding its minutes from a cardio row allowed; the fill keeps to main − 10; the sums hold; its steps come after the main block and before the core; the text names it; the record carries it; audit clean. 15 and 20 build at 45 minutes with the fill at 20 and 15. 7, 10 at 15 minutes, 15 at 25 minutes and 10 under Cardio are refused by validation. The session rows end with the finisher. Energy 2 leaves it at 10. The swap keeps the sum and the audit. The finisher follows a type change. A template\'s cardio row is its modality, not left out', () => {
+    const F = E.FINISHER, bad = [], refused = []; let n = 0, sample = '';
+    E.TIMES.filter(t => E.maxFinisher(t) >= F.minMinutes).forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.filter(f => f.key !== 'cardio').forEach(f => E.TYPES.forEach(ty => {
+      const s = sel(t, e.key, f.key, ty.key, null, F.minMinutes), tag = t + ' ' + e.key + ' ' + f.key + ' ' + ty.key;
+      let w = null; try { w = E.buildWorkout(lib, s, [], TODAY, { allowMixed: true, allowTypeChange: true }); } catch (err) { if (!(err instanceof E.FitError)) { bad.push(tag + ': ' + err.message); return; } refused.push(tag + ': ' + err.fit.kind + ' → finisher ' + err.fit.nearestFinisher); return; }
+      n++;
+      const why = [], segs = w.main.segments, last = segs[segs.length - 1], st = E.performSteps(w, lib), v = E.audit(w, lib), b = w.blocks;
+      const row = E.findRow(lib, last.items[0].name), blocks = st.map(x => x.block);
+      const fi = blocks.indexOf('Cardio finisher'), li = blocks.lastIndexOf('Cardio finisher'), mi = blocks.map(x => /^Main block/.test(x)).lastIndexOf(true), ci = blocks.indexOf('Core');
+      const fillUsed = segs.filter(x => !x.finisher).reduce((a, x) => a + x.minutesUsed, 0);
+      if (!last.finisher || last.kind !== 'cardio' || last.type !== w.main.types[0]) why.push('not the last segment or not the session type');
+      if (last.minutesUsed + (last.remainder || 0) !== F.minMinutes) why.push('minutes');
+      if (!row || !row.focus.includes('cardio') || !row.types.includes(last.type) || !E.rowAllowed(row, s.equipment, s.machines)) why.push('row');
+      if (fillUsed > b.main - F.minMinutes) why.push('the fill took more than its share');
+      if (b.warmup + b.main + b.core + b.cooldown !== t || w.main.minutesUsed + w.main.remainder !== b.main) why.push('sum');
+      if (!(fi > mi && li < ci && fi >= 0)) why.push('step order');
+      if (!/^Cardio finisher · 10 min, taken from the main block \(rule §8, the finisher\)\. /.test(last.intro) || w.text.indexOf(' · 10-min cardio finisher') < 0) why.push('text');
+      if (w.main.items[w.main.items.length - 1].name !== row.name || !w.main.finisher || w.main.finisher.minutes !== F.minMinutes || w.main.finisher.name !== row.name) why.push('record');
+      if (v.length) why.push('audit: ' + v.join('; '));
+      if (why.length) bad.push(tag + ': ' + why.join(', '));
+      if (!sample && t === 45 && e.key === 'full-gym' && f.key === 'upper' && ty.key === 'strength') sample = last.items[0].name + ' · ' + last.items[0].text + (last.tail ? ' · ' + last.tail : '') + '; fill ' + fillUsed + ' of ' + (b.main - F.minMinutes) + ' min';
+    }))));
+    const ext = [15, 20].map(f => { const w = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength', null, f), [], TODAY); const last = w.main.segments[w.main.segments.length - 1]; const fill = w.main.segments.filter(x => !x.finisher).reduce((a, x) => a + x.minutesUsed, 0); return { f, held: last.minutesUsed + (last.remainder || 0), fill, ok: E.audit(w, lib).length === 0 && w.blocks.main === 35 && fill <= 35 - f }; });
+    const extOk = ext.every(x => x.held === x.f && x.ok);
+    const refuse = (s, re) => { try { E.buildWorkout(lib, s, [], TODAY); return 'BUILT'; } catch (e) { return (e instanceof RangeError && !(e instanceof E.FitError) && re.test(e.message)) ? 'refused' : 'WRONG: ' + e.message; } };
+    const r1 = refuse(sel(45, 'full-gym', 'upper', 'strength', null, 7), /none, or 10 minutes or more in 5-minute steps/), r2 = refuse(sel(15, 'full-gym', 'upper', 'strength', null, 10), /the most at 15 minutes is none/), r3 = refuse(sel(25, 'full-gym', 'upper', 'strength', null, 15), /the most at 25 minutes is 10/), r4 = refuse(sel(45, 'full-gym', 'cardio', 'strength', null, 10), /does not apply to the Cardio focus/);
+    const w10 = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength', null, 10), [], TODAY), rows = E.sessionRowsFromWorkout(w10, { date: TODAY, id: 'x1', status: 'done' }, {});
+    const recOk = rows.length === w10.main.items.length && rows[rows.length - 1].exercise === w10.main.finisher.name && rows[rows.length - 1].prescribed === w10.main.items[w10.main.items.length - 1].text;
+    const wr = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength', null, 10), [], TODAY, { checkIn: { energy: 2 } }), lr = wr.main.segments[wr.main.segments.length - 1];
+    const redOk = wr.checkIn.decision.action === 'reduce' && lr.finisher && lr.minutesUsed + (lr.remainder || 0) === 10 && (wr.main.easyMinutes || 0) > 0 && /Easy movement/.test(wr.main.segments[0].tail) && !/Easy movement/.test(lr.tail || '') && E.audit(wr, lib).length === 0;
+    const ws = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength', null, 10), [], TODAY), fname = ws.main.finisher.name, cands = E.swapCandidates(lib, ws, fname), sw = cands.length ? E.swapExercise(lib, ws, fname) : null;
+    const swapOk = cands.length > 0 && !!sw && sw.main.finisher.name !== fname && sw.main.items[sw.main.items.length - 1].name === sw.main.finisher.name && E.audit(sw, lib).length === 0 && sw.main.minutesUsed + sw.main.remainder === sw.blocks.main;
+    let tc = null; try { tc = E.buildWorkout(lib, sel(30, 'bodyweight-only', 'core', 'power', null, 10), [], TODAY, { allowTypeChange: true }); } catch (e) { tc = null; }
+    const tcLast = tc && tc.main.segments[tc.main.segments.length - 1];
+    const tcOk = !!tc && tcLast.finisher && tcLast.type === tc.main.types[0] && E.audit(tc, lib).length === 0;
+    const tplNames = ['Treadmill steep incline walk'].concat(w10.main.segments[0].items.map(i => i.name));
+    const wt = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength', null, 10), [], TODAY, { template: { names: tplNames, date: '2026-10-01', type: 'strength' } });
+    const tplOk = wt.main.finisher.name === 'Treadmill steep incline walk' && !/Left out/.test(wt.notes.join(' ')) && E.audit(wt, lib).length === 0;
+    const wn = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength', null, 10), [], TODAY, { template: { names: tplNames.slice(1), date: '2026-10-01', type: 'strength' } });
+    const tplOk2 = !!wn.main.finisher && E.audit(wn, lib).length === 0;
+    return { actual: n + ' builds with a 10-min finisher, ' + bad.length + ' wrong' + (bad.length ? ' (e.g. ' + bad.slice(0, 3).join(' || ') + ')' : '') + ', ' + refused.length + ' refused as not filling' + (refused.length ? ' (' + refused.slice(0, 4).join('; ') + (refused.length > 4 ? '; …' : '') + ')' : '') + '; 45 · Full gym · Upper body · Strength: ' + sample + '; extension: ' + ext.map(x => x.f + ' → finisher ' + x.held + ', fill ' + x.fill).join(', ') + '; refusals: ' + [r1, r2, r3, r4].join(', ') + '; record: ' + (recOk ? 'the finisher row last' : 'WRONG') + '; energy 2: ' + (redOk ? 'finisher kept at 10, easy movement on the fill' : 'WRONG') + '; swap: ' + (swapOk ? cands.length + ' candidates, ' + fname + ' → ' + sw.main.finisher.name : 'WRONG (' + cands.length + ' candidates)') + '; type change: ' + (tcOk ? tc.header.type + ', finisher ' + tcLast.items[0].name : 'WRONG') + '; template: ' + (tplOk && tplOk2 ? 'the cardio row is the finisher, no left-out note; without it, by rotation' : 'WRONG'),
+      pass: n > 800 && bad.length === 0 && extOk && [r1, r2, r3, r4].every(x => x === 'refused') && recOk && redOk && swapOk && tcOk && tplOk && tplOk2 };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
@@ -793,8 +837,13 @@
     if (!keep) localStorage.removeItem(TEST_KEY);
     const old = document.getElementById('appFrame'); if (old) old.remove();
     const f = document.createElement('iframe'); f.id = 'appFrame'; f.title = 'the app under test'; f.style.cssText = 'width:375px;height:640px;border:1px solid #d8d8d1;background:#fff;display:block;margin:8px 0';
+    const loaded = new Promise(res => { f.onload = res; });
+    f.src = 'index.html?test=1&n=' + (++frameN);
     document.body.appendChild(f);
-    await new Promise(res => { f.onload = res; f.src = 'index.html?test=1&n=' + (++frameN); });
+    await loaded;
+    // The page is ready when its own script has rendered: the goal dialog (a fresh record), the goal strip (a kept one) or the load error. A fixed wait once read the frame before it had (1.1.32, a run in a background tab).
+    const ready = () => { try { const d = f.contentDocument; return !!(d && /[?&]test=1/.test(d.location.search) && d.querySelector('#goalInput, #goalEdit, #loadError')); } catch (e) { return false; } };
+    for (let i = 0; i < 100 && !ready(); i++) await sleep(50);
     await sleep(200);
     const doc = f.contentDocument, win = f.contentWindow;
     const $ = id => doc.getElementById(id);
@@ -1141,6 +1190,26 @@
     const inSec = (k, items) => !!secs[k] && items.length > 0 && items.every(i => secs[k].innerText.indexOf(i.name) >= 0);
     const ok = !!w && /core 3 min · cool-down 2 min, stretching last/.test(hint) && eq(heads, ['Warm-up 5 min', 'Main block 20 min', 'Core 3 min', 'Cool-down 2 min']) && inSec(2, w.core.items) && inSec(3, w.cooldown.stretch) && secs[2].classList.contains('core');
     return { actual: 'hint "' + hint + '"; sections: ' + heads.join(' → ') + (w ? '; core: ' + w.core.items.map(i => i.name).join(', ') + '; cool-down: ' + w.cooldown.stretch.map(i => i.name).join(', ') : '; no workout'), pass: ok };
+  });
+  await check('S26', 'SCREEN the cardio finisher (1.1.32): choose 45 · Full gym · Upper body · Strength; the finisher row shows None pressed; tap "10 min"; read the line under Build; tap Build; tap "+5"; tap Build again; then tap the Cardio focus', 'the hint names the finisher; the card\'s main block ends with "Cardio finisher · 10 min" and a cardio row; after +5 the workout is stale until Build, then the finisher is 15 min; under Cardio the row is hidden and the set-up remembers none', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength');
+    const row = app.$('finisherRow'), noneChip = row.querySelector('.quick .chip[data-key="0"]'), tenChip = row.querySelector('.quick .chip[data-key="10"]');
+    const shown0 = !row.hidden && noneChip.getAttribute('aria-pressed') === 'true';
+    tenChip.click(); await sleep(150);
+    const hint = squash(app.$('splitHint').textContent);
+    await app.tap(/^Build the 45/);
+    const w1 = app.state().pending && app.state().pending.result, card1 = squash(app.$('resultArea').innerText);
+    const last1 = w1 && w1.main.items[w1.main.items.length - 1].name;
+    const ok1 = !!w1 && w1.selections.finisher === 10 && /Cardio finisher · 10 min, taken from the main block/.test(card1) && card1.indexOf(last1) >= 0 && w1.main.finisher && w1.main.finisher.name === last1;
+    row.querySelector('.step:last-of-type').click(); await sleep(150); // +5
+    const stale = /Selections changed/.test(squash(app.$('resultArea').innerText)), val = squash(row.querySelector('.val').textContent);
+    await app.tap(/^Build the 45/);
+    const w2 = app.state().pending && app.state().pending.result, card2 = squash(app.$('resultArea').innerText);
+    const ok2 = stale && val === '15 min' && !!w2 && w2.selections.finisher === 15 && /Cardio finisher · 15 min/.test(card2) && app.state().setup.finisher === 15;
+    await app.tap('Cardio'); await sleep(150);
+    const ok3 = row.hidden && app.state().setup.finisher === 0;
+    return { actual: 'row shown with None: ' + shown0 + '; hint "' + hint + '"; first build: finisher ' + (w1 ? w1.selections.finisher : 'none') + ', last row ' + (last1 || '-') + (ok1 ? ' (on the card)' : ' (WRONG)') + '; after +5: ' + (stale ? 'stale' : 'NOT STALE') + ', ' + val + '; second build: finisher ' + (w2 ? w2.selections.finisher : 'none') + (ok2 ? ' (on the card, remembered)' : ' (WRONG)') + '; under Cardio: row ' + (row.hidden ? 'hidden' : 'SHOWN') + ', remembered ' + app.state().setup.finisher, pass: shown0 && /\(the last 10 a cardio finisher\)/.test(hint) && ok1 && ok2 && ok3 };
   });
   closeApp();
 

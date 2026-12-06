@@ -158,6 +158,7 @@
   <div class="row" id="machineRow" hidden><span class="lbl">Machines here (tick any)</span><div class="chips" id="machineChips"></div></div>
   <div class="row"><span class="lbl">Focus</span><div class="chips" id="focusChips"></div></div>
   <div class="row"><span class="lbl">Type</span><div class="chips" id="typeChips"></div></div>
+  <div class="row" id="finisherRow"><span class="lbl">Cardio finisher (optional, from the main block)</span><div class="timepick" id="finisherChips"></div><p class="hint" id="finisherHint" style="margin:6px 0 0"></p></div>
   <section id="checkIn" aria-label="Check-in, optional">
     <p class="needs">Check-in (optional): energy from 1, drained, to 5, fresh, and any soreness, and whether you have pain or an injury. It can take a round off, offer a rest day, or say to stop and see a professional, and always says why. Tap an answer again to clear it.</p>
     <div class="row"><span class="lbl">Energy</span><div class="chips" id="energyChips"></div></div>
@@ -256,7 +257,8 @@
     if (!E.isDate(d.date) || d.date > E.todayIn()) return null;
     if (!E.TIMES.includes(s.time) || !E.EQUIPMENT.some(e => e.key === s.equipment) || !E.FOCUS.some(f => f.key === s.focus) || !E.TYPES.some(t => t.key === s.type)) return null;
     const machines = Array.isArray(s.machines) ? s.machines.filter(m => E.MACHINES.includes(m)) : [];
-    const p = { date: d.date, sel: { time: s.time, equipment: s.equipment, machines, focus: s.focus, type: s.type } };
+    const p = { date: d.date, sel: { time: s.time, equipment: s.equipment, machines, focus: s.focus, type: s.type, finisher: Number.isInteger(s.finisher) ? s.finisher : 0 } };
+    if (E.validateSelections(p.sel).length) return null; // the cardio finisher (1.1.32) is checked with the rest; a stored selection that fails is dropped, never mended
     // The workout as shown, with his swaps, is kept only when this version built it and it still passes the audit; otherwise it is rebuilt.
     const r = d.result;
     if (r && typeof r === 'object' && r.version === E.APP_VERSION && r.check && r.check.ok && r.main && Array.isArray(r.main.segments)) {
@@ -273,8 +275,9 @@
   /* The remembered set-up: the last selections and the machine ticks per gym. Anything not in the allowed lists is dropped, never defaulted. */
   function sanitizeSetup(d) {
     if (!d || typeof d !== 'object') return null;
-    const s = { time: null, equipment: null, focus: null, type: null, machinesBy: {} };
+    const s = { time: null, equipment: null, focus: null, type: null, finisher: 0, machinesBy: {} };
     if (E.TIMES.includes(d.time)) s.time = d.time;
+    if (Number.isInteger(d.finisher) && d.finisher >= E.FINISHER.minMinutes && d.finisher % E.FINISHER.step === 0) s.finisher = d.finisher; // the cardio finisher (1.1.32), remembered like the rest
     if (E.EQUIPMENT.some(e => e.key === d.equipment)) s.equipment = d.equipment;
     if (E.FOCUS.some(f => f.key === d.focus)) s.focus = d.focus;
     if (E.TYPES.some(t => t.key === d.type)) s.type = d.type;
@@ -286,7 +289,7 @@
   function rememberSetup() {
     const mb = Object.assign({}, (ST.setup && ST.setup.machinesBy) || {});
     if (S.sel.equipment in E.DEFAULT_MACHINES) mb[S.sel.equipment] = S.sel.machines.slice();
-    ST.setup = { time: S.sel.time, equipment: S.sel.equipment, focus: S.sel.focus, type: S.sel.type, machinesBy: mb };
+    ST.setup = { time: S.sel.time, equipment: S.sel.equipment, focus: S.sel.focus, type: S.sel.type, finisher: S.sel.finisher || 0, machinesBy: mb };
     saveState(true);
   }
   let storageOk = true;
@@ -325,15 +328,15 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const ST = loadState();
-  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null }, result: null, stale: false, swapping: false, goalEditing: false, importUndo: null, pics: false, keepFull: false };
+  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null, finisher: 0 }, result: null, stale: false, swapping: false, goalEditing: false, importUndo: null, pics: false, keepFull: false };
   if (ST.setup) { // the last set-up comes back; the workout itself does not, so nothing stale can be logged
-    S.sel.time = ST.setup.time; S.sel.equipment = ST.setup.equipment; S.sel.focus = ST.setup.focus; S.sel.type = ST.setup.type;
+    S.sel.time = ST.setup.time; S.sel.equipment = ST.setup.equipment; S.sel.focus = ST.setup.focus; S.sel.type = ST.setup.type; S.sel.finisher = ST.setup.focus === 'cardio' ? 0 : (ST.setup.finisher || 0);
     S.sel.machines = S.sel.equipment ? rememberedMachines(S.sel.equipment) : [];
   }
   S.offered = false;
   if (ST.pending) { // the unlogged build comes back on screen: the very workout he saw, with his swaps, when this version built it; else rebuilt from its selections and date
     try {
-      S.sel = { time: ST.pending.sel.time, equipment: ST.pending.sel.equipment, machines: ST.pending.sel.machines.slice(), focus: ST.pending.sel.focus, type: ST.pending.sel.type };
+      S.sel = { time: ST.pending.sel.time, equipment: ST.pending.sel.equipment, machines: ST.pending.sel.machines.slice(), focus: ST.pending.sel.focus, type: ST.pending.sel.type, finisher: ST.pending.sel.finisher || 0 };
       S.result = (ST.pending.result && ST.pending.result.version === E.APP_VERSION) ? ST.pending.result : E.buildWorkout(LIB, S.sel, ST.log, ST.pending.date, { sessions: ST.sessions }); S.stale = false; S.offered = true;
       S.template = S.result.template ? { names: S.result.template.kept.slice(), date: S.result.template.date, rowId: S.result.template.rowId, type: S.result.template.type } : null;
     } catch (e) { ST.pending = null; S.result = null; }
@@ -445,8 +448,33 @@
     if (gym) chipRow('machineChips', E.MACHINES.map(m => [m, E.MACHINE_LABELS[m]]), k => S.sel.machines.includes(k), k => {
       S.sel.machines = S.sel.machines.includes(k) ? S.sel.machines.filter(x => x !== k) : S.sel.machines.concat([k]); changed();
     });
-    chipRow('focusChips', E.FOCUS.map(f => [f.key, f.label]), k => S.sel.focus === k, k => { S.sel.focus = k; changed(); });
+    chipRow('focusChips', E.FOCUS.map(f => [f.key, f.label]), k => S.sel.focus === k, k => { S.sel.focus = k; if (k === 'cardio') S.sel.finisher = 0; changed(); }); // the finisher does not apply to the Cardio focus (1.1.32)
     chipRow('typeChips', E.TYPES.map(t => [t.key, t.label]), k => S.sel.type === k, k => { S.sel.type = k; changed(); });
+    renderFinisher();
+  }
+  /* The cardio finisher (decision 17; Stephen's minutes of 2026-12-06; 1.1.32): none, 10 minutes, or 5 more at a tap, taken from the main block; hidden under the Cardio focus. Only values the engine accepts can be produced; validation is unchanged. */
+  function renderFinisher() {
+    const row = $('finisherRow'), c = $('finisherChips'), F = E.FINISHER;
+    row.hidden = S.sel.focus === 'cardio';
+    if (row.hidden) return;
+    if (!c.querySelector('.val')) { // built once; updated in place after that
+      const mk = (txt, cls, label, key) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = txt; if (label) b.setAttribute('aria-label', label); if (key !== undefined) b.dataset.key = String(key); return b; };
+      const quick = document.createElement('div'); quick.className = 'quick';
+      quick.appendChild(mk('None', 'chip', null, 0)); quick.appendChild(mk(F.minMinutes + ' min', 'chip', null, F.minMinutes));
+      c.appendChild(quick);
+      c.appendChild(mk('−5', 'chip step', '5 minutes less of finisher'));
+      const v = document.createElement('span'); v.className = 'val'; c.appendChild(v);
+      c.appendChild(mk('+5', 'chip step', '5 minutes more of finisher'));
+    }
+    const f = S.sel.finisher || 0, max = S.sel.time === null ? null : E.maxFinisher(S.sel.time);
+    const quick = c.querySelectorAll('.quick .chip'), none = quick[0], ten = quick[1], steps = c.querySelectorAll('.step'), minus = steps[0], plus = steps[1];
+    none.setAttribute('aria-pressed', f === 0 ? 'true' : 'false'); none.onclick = () => { S.sel.finisher = 0; changed(); };
+    ten.disabled = max !== null && max < F.minMinutes; ten.setAttribute('aria-pressed', f === F.minMinutes ? 'true' : 'false'); ten.onclick = () => { S.sel.finisher = F.minMinutes; changed(); };
+    minus.disabled = f <= F.minMinutes; minus.onclick = () => { S.sel.finisher = f - F.step; changed(); };
+    plus.disabled = f === 0 || (max !== null && f + F.step > max); plus.onclick = () => { S.sel.finisher = f + F.step; changed(); };
+    c.querySelector('.val').textContent = f ? f + ' min' : 'none';
+    $('finisherHint').textContent = f ? 'The last ' + f + ' minutes of the main block are cardio of the session type, on what the equipment allows (rule §8, the finisher).' + (max !== null && f > max ? ' Too long for ' + S.sel.time + ' minutes: the most is ' + (max || 'none') + '.' : '')
+      : (max !== null && max < F.minMinutes ? 'No room at ' + S.sel.time + ' minutes: the main block is ' + E.blockMinutes(S.sel.time).main + ' minutes.' : 'Off unless you tap it: 10 minutes, or 5 more at a tap, taken from the main block.');
   }
   function missing() {
     const m = []; if (S.sel.time === null) m.push('time'); if (!S.sel.equipment) m.push('equipment'); if (!S.sel.focus) m.push('focus'); if (!S.sel.type) m.push('type'); return m;
@@ -483,12 +511,13 @@
   }
   /* The selection does not fill as asked (1.1.10, review H-01): nothing is padded and nothing is built; the card says what fits and offers the nearest shorter session that does, one tap, or his own change. */
   function renderFit(e, template) { // from 1.1.11 (review H-08) also a type change or a mixed block: offered with its own button, never applied unasked
-    const f = e.fit, isType = f.kind === 'type', isMixed = f.kind === 'mixed';
-    const title = isType ? (f.addedEndurance ? 'Only one ' : 'No ') + E.typeLabel(f.chosenType) + ' exercise' + (f.addedEndurance ? '' : 's') + ' for this selection' : isMixed ? 'Not enough ' + E.typeLabel(f.type) + ' exercises for ' + f.time + ' minutes' : 'Not enough exercises for ' + f.time + ' minutes';
+    const f = e.fit, isType = f.kind === 'type', isMixed = f.kind === 'mixed', isFin = f.kind === 'finisher';
+    const title = isFin ? 'No cardio row for the finisher' : isType ? (f.addedEndurance ? 'Only one ' : 'No ') + E.typeLabel(f.chosenType) + ' exercise' + (f.addedEndurance ? '' : 's') + ' for this selection' : isMixed ? 'Not enough ' + E.typeLabel(f.type) + ' exercises for ' + f.time + ' minutes' : 'Not enough exercises for ' + f.time + ' minutes' + (f.finisher ? ' with a ' + f.finisher + '-minute finisher' : '');
     let b = '<div class="card"><h3>' + esc(title) + '</h3><p>' + esc(e.message) + '</p>';
     if (f.offerLabel) b += '<button type="button" class="btn" id="fitAllowBtn">' + esc(f.offerLabel) + '</button>';
     if (isMixed && !f.offerLabel && f.mixedNearest) b += '<button type="button" class="btn" id="fitMixedTimeBtn">Build the ' + f.mixedNearest + '-minute workout as ' + esc(f.mixedNearestType) + '</button>';
     if (f.nearestTime) b += '<button type="button" class="btn' + (f.offerLabel || f.mixedNearest ? ' ghost' : '') + '" id="fitTimeBtn">Build the ' + f.nearestTime + '-minute ' + (isMixed ? E.typeLabel(f.type) + ' ' : '') + 'workout' + (isMixed ? '' : ' instead') + '</button>';
+    if (f.finisher && f.nearestFinisher !== undefined && f.nearestFinisher !== null) b += '<button type="button" class="btn' + (f.offerLabel || f.mixedNearest || f.nearestTime ? ' ghost' : '') + '" id="fitFinisherBtn">' + (f.nearestFinisher ? 'Build with a ' + f.nearestFinisher + '-minute finisher' : 'Build without the finisher') + '</button>'; // 1.1.32: the largest finisher that fits, or none, at his tap
     const alt = f.alternatives || { focuses: [], types: [] }; // 1.1.25 (the team's second review, item 9): what builds as asked at this time, as chips that set the selection; he taps Build himself
     if (alt.focuses.length || alt.types.length) b += '<p class="hint">At ' + f.time + ' minutes with ' + esc(E.equipLabel(S.sel.equipment)) + ' these build as asked (rule §4, the pool for each focus and type). A chip sets the selection; nothing is built until you tap Build.</p><div class="chips">' +
       alt.focuses.map(k => '<button type="button" class="chip" data-focus="' + esc(k) + '">' + esc(E.focusLabel(k)) + ' · ' + esc(E.typeLabel(S.sel.type)) + '</button>').join('') +
@@ -501,6 +530,7 @@
     if ($('fitAllowBtn')) $('fitAllowBtn').onclick = () => { if (isType) S.allow.typeChange = true; else S.allow.mixed = true; buildNow(template); };
     if ($('fitMixedTimeBtn')) $('fitMixedTimeBtn').onclick = () => { S.sel.time = f.mixedNearest; keepAllow(); S.allow.mixed = true; buildNow(template); };
     if ($('fitTimeBtn')) $('fitTimeBtn').onclick = () => { S.sel.time = f.nearestTime; keepAllow(); buildNow(template); };
+    if ($('fitFinisherBtn')) $('fitFinisherBtn').onclick = () => { S.sel.finisher = f.nearestFinisher; keepAllow(); buildNow(template); };
   }
   function renderBuild() {
     renderCheckIn();
@@ -510,10 +540,11 @@
     $('templateBtn').hidden = !tpl || m.length > 0;
     if (tpl) $('templateBtn').textContent = 'Start from last time: ' + E.longDate(tpl.date) + ', ' + tpl.exercises.length + ' exercise' + (tpl.exercises.length === 1 ? '' : 's');
     if (m.length) { b.disabled = true; b.textContent = 'Choose ' + joinAnd(m); $('needsLine').textContent = 'Still needed: ' + joinAnd(m) + '.'; h.textContent = ''; return; }
-    const bm = E.blockMinutes(S.sel.time);
+    const bm = E.blockMinutes(S.sel.time), verr = E.validateSelections(S.sel);
+    if (verr.length) { b.disabled = true; b.textContent = 'Change the selection'; $('needsLine').textContent = 'Not valid as chosen.'; h.textContent = verr[0]; return; } // 1.1.32: a finisher too long for the time is refused, never trimmed
     b.disabled = false; b.textContent = 'Build the ' + S.sel.time + '-minute workout';
     $('needsLine').textContent = 'All four chosen.';
-    h.textContent = 'Warm-up ' + bm.warmup + ' min · main block ' + bm.main + ' min · core ' + bm.core + ' min · cool-down ' + bm.cooldown + ' min, stretching last.'; // 1.1.31 (Stephen, 2026-12-06): the core block before the cool-down
+    h.textContent = 'Warm-up ' + bm.warmup + ' min · main block ' + bm.main + ' min' + (S.sel.finisher ? ' (the last ' + S.sel.finisher + ' a cardio finisher)' : '') + ' · core ' + bm.core + ' min · cool-down ' + bm.cooldown + ' min, stretching last.'; // 1.1.31 (Stephen, 2026-12-06): the core block before the cool-down; 1.1.32: the finisher named
   }
   /* Build by rotation, or from a template (story 6): the last session for the focus, then his swaps, adds and drops, through the same checks every time. */
   /* A workout in progress (1.1.18, Stephen's report): a step reached or a set recorded under Start the workout. Build and Build another never drop it; he resumes it, logs it, or dismisses it. */
@@ -537,7 +568,7 @@
     }
     S.template = S.result.template ? { names: S.result.template.kept.slice(), date: S.result.template.date, rowId: S.result.template.rowId, type: S.result.template.type } : null;
     ST.lastId = null; // a new workout on screen: the previous entry stays recorded, but Undo now belongs to the next one
-    ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type }, result: S.result }; S.offered = false;
+    ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type, finisher: S.sel.finisher || 0 }, result: S.result }; S.offered = false;
     saveState();
     renderResult(); renderLog();
     const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -552,7 +583,7 @@
     try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: S.offset || 0, checkIn: S.checkIn, sessions: ST.sessions, template: S.template || undefined, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange, keepFull }); }
     catch (e) { toast('Could not rebuild: ' + e.message); return; }
     S.keepFull = keepFull; S.result = next; S.stale = false; S.swapping = false; S.askAnother = false; ST.lastId = null;
-    ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type }, result: S.result }; S.offered = false;
+    ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type, finisher: S.sel.finisher || 0 }, result: S.result }; S.offered = false;
     saveState(); renderResult(); renderLog();
     toast(keepFull ? 'Built unreduced: the full rounds. The check-in stays on the record.' : 'Built reduced again, as the check-in suggests.');
   }
@@ -627,7 +658,7 @@
       try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: offset, checkIn: S.checkIn, sessions: ST.sessions, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange, keepFull: S.keepFull }); }
       catch (e) { if (e && e.fit) { S.result = null; S.template = null; ST.pending = null; S.offered = false; saveState(); renderFit(e, null); renderLog(); return; } toast('Could not build another: ' + e.message); return; }
       S.offset = offset; S.result = next; S.stale = false; S.swapping = false; ST.lastId = null;
-      ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type }, result: S.result }; S.offered = false;
+      ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type, finisher: S.sel.finisher || 0 }, result: S.result }; S.offered = false;
       saveState(); renderResult(); renderLog();
       const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
       toast('Built another: the rotation moved on by ' + used + '.');

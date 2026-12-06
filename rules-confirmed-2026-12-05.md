@@ -68,3 +68,11 @@ Stephen's answer to the two decisions put to him on 2026-12-06, row 33 and the L
 ## 6 December 2026, evening: the core block re-placed (1.1.31)
 
 Stephen's instruction from use: **"move the core movements to before the cool down and stretching section in the workouts. Stretching and cool down always last."** Built as 1.1.31: the core is a block of its own after the main block, with the minutes it had as the minimum inside the cool-down (row 14 above: the stations and the rows are unchanged); the cool-down is stretching only and always last. No figure changed; §3 of `knowledge/workout-rules.md` says so. Decision 24 of 2026-11-12 (the core on every workout, the 15-minute session included) stands in that respect; its placement is superseded. The rows flagged `cooldown: no` stay out of the core block, the team's reading of the instruction as a move and not a change of pool.
+
+## 6 December 2026, evening: the cardio finisher (1.1.32), row 35 [PROPOSED]
+
+On the list of open items Stephen gave decision 17 its minutes: **"10 mins with the option to extend."** Built as 1.1.32 with the team's details of the option, which wait for his verdict as row 35 of `governance/proposed-rules-2026-12-05.md`:
+
+| # | Rule, as built | Where it lives | Since | Your verdict |
+|---|---|---|---|---|
+| 35 | The cardio finisher: off unless he taps it; 10 minutes, or 5 more at a tap, never below 10; the last segment of the main block, so the fill gets the rest and the sum holds; the Cardio block of the session's type with its modality by rotation from the Cardio focus's rows allowed, not one the fill used, swappable; its easy finish is part of the finisher, not change-over; hidden under the Cardio focus; the main block keeps at least 5 minutes for the fill, which must still fill within the 3-minute cap or the build is refused with the largest finisher that fits, or none, offered; the check-in's reduction leaves the finisher as chosen; a template's cardio row becomes its modality; its row enters the session record. Alternative not built: extending at perform time ("5 more minutes" at the finisher's end) | §8 cardio finisher (decision 17) | 2026-12-06 (1.1.32), on Stephen's minutes of the same day | [PROPOSED] |

@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.31'; // 1.1.31: the core block comes after the main block and before the cool-down, and the cool-down is stretching only, always last; the core keeps the minutes it had as the minimum inside the cool-down and the cool-down the rest, so no figure changed (Stephen's instruction of 2026-12-06: "move the core movements to before the cool down and stretching section in the workouts. Stretching and cool down always last"); 1.1.30: row 34 confirmed, the comments say so; the library gap the Lower body measurement showed stays on Stephen's decision (2026-12-06, "Confirm row 34, leave the library gap"); 1.1.29: a Lower body pair takes a squat or lunge with a hinge, as §8 says; a jump counts with the squat and the lunge and an isolation row pairs with either (team proposals, row 34, confirmed later that day); two rows of one side pair only when nothing else is left, and the first line says so (Stephen's decision, 2026-12-06, "Confirm both, go with your recommendations"); 1.1.28: a swap may cross load classes except barbell; the pairs go back into load order after it (the team's second review of 1.1.12, item 10, relayed by Stephen; confirmed with the recommendation, 2026-12-05); 1.1.27: a Total body pair takes an upper with a lower, as §8 says; two rows of one region pair only when nothing else is left, and the first line says so (Stephen's report, 2026-12-06); 1.1.26: a bodyweight row's step never speaks of a weight and has no load field; the effort wording follows the row, not the equipment (Stephen's report, 2026-12-06); 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.32'; // 1.1.32: the cardio finisher (decision 17; Stephen's minutes of 2026-12-06: "10 mins with the option to extend"): an optional last segment of the main block, 10 minutes or 5 more at a tap, taken from the main block, following the Cardio type meanings for the session's type; off unless he taps it; not under the Cardio focus; the team's details are [PROPOSED] row 35; 1.1.31: the core block comes after the main block and before the cool-down, and the cool-down is stretching only, always last; the core keeps the minutes it had as the minimum inside the cool-down and the cool-down the rest, so no figure changed (Stephen's instruction of 2026-12-06: "move the core movements to before the cool down and stretching section in the workouts. Stretching and cool down always last"); 1.1.30: row 34 confirmed, the comments say so; the library gap the Lower body measurement showed stays on Stephen's decision (2026-12-06, "Confirm row 34, leave the library gap"); 1.1.29: a Lower body pair takes a squat or lunge with a hinge, as §8 says; a jump counts with the squat and the lunge and an isolation row pairs with either (team proposals, row 34, confirmed later that day); two rows of one side pair only when nothing else is left, and the first line says so (Stephen's decision, 2026-12-06, "Confirm both, go with your recommendations"); 1.1.28: a swap may cross load classes except barbell; the pairs go back into load order after it (the team's second review of 1.1.12, item 10, relayed by Stephen; confirmed with the recommendation, 2026-12-05); 1.1.27: a Total body pair takes an upper with a lower, as §8 says; two rows of one region pair only when nothing else is left, and the first line says so (Stephen's report, 2026-12-06); 1.1.26: a bodyweight row's step never speaks of a weight and has no load field; the effort wording follows the row, not the equipment (Stephen's report, 2026-12-06); 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -363,6 +363,12 @@
     else if (m.length && !(sel.equipment in DEFAULT_MACHINES)) errs.push('Cardio machines apply only to Full gym and Basic gym.');
     if (!byKey(FOCUS, sel.focus)) errs.push('Focus must be one of: ' + FOCUS.map(f => f.label).join(', ') + '.');
     if (!byKey(TYPES, sel.type)) errs.push('Type must be one of: ' + TYPES.map(t => t.label).join(', ') + '.');
+    const f = sel.finisher; // the cardio finisher (decision 17; 1.1.32): optional; absent, null or 0 means none
+    if (f !== undefined && f !== null && f !== 0) {
+      if (!Number.isInteger(f) || f < FINISHER.minMinutes || f % FINISHER.step !== 0) errs.push('The cardio finisher must be none, or ' + FINISHER.minMinutes + ' minutes or more in ' + FINISHER.step + '-minute steps.');
+      else if (sel.focus === 'cardio') errs.push('The cardio finisher does not apply to the Cardio focus, which is cardio already.');
+      else if (TIMES.includes(sel.time) && f > maxFinisher(sel.time)) errs.push('A ' + f + '-minute finisher leaves the ' + blockMinutes(sel.time).main + '-minute main block less than ' + FINISHER.mainFloor + ' minutes; the most at ' + sel.time + ' minutes is ' + (maxFinisher(sel.time) || 'none') + '.');
+    }
     return errs;
   }
   function validateGoal(v) {
@@ -928,6 +934,15 @@
      refused and the nearest shorter session that fills is offered, so a 120-minute session never carries 56 minutes of filler. The figure was confirmed by Stephen on 2026-12-05 (rules-confirmed-2026-12-05.md in this repository). */
   const FILLER_CAP_MIN = 3;
   class FitError extends RangeError { constructor(message, fit) { super(message); this.name = 'FitError'; this.fit = fit; } }
+  /* ---------- the cardio finisher (workout-rules.md §8, decision 17; 1.1.32) ----------
+     Stephen's minutes (2026-12-06, the list of open items): "10 mins with the option to extend". The team's details are [PROPOSED] row 35 (governance/proposed-rules-2026-12-05.md):
+     off unless he taps it; 10 minutes, or 5 more at a tap, never below 10; the last segment of the main block, so the fill gets the rest and the sum holds; the Cardio block of the
+     session's type (§5) with its modality by rotation from the cardio rows allowed for the equipment and the machines, swappable as under the Cardio focus; its easy finish is part of
+     the finisher, not change-over; not under the Cardio focus; the main block keeps at least FINISHER.mainFloor minutes for the fill, which must still fill within the cap or the build
+     is refused with the largest finisher that fits offered; the check-in's reduction leaves the finisher as chosen; a template's cardio row becomes the finisher's modality. */
+  const FINISHER = { minMinutes: 10, step: 5, mainFloor: 5 }; // 10 and the 5-minute step: Stephen; the floor the main block keeps: team [PROPOSED]
+  const finisherOf = sel => (sel && Number.isInteger(sel.finisher) && sel.finisher > 0) ? sel.finisher : 0;
+  function maxFinisher(time) { const m = blockMinutes(time).main - FINISHER.mainFloor; return m < FINISHER.minMinutes ? 0 : m - (m % FINISHER.step); } // the most the time allows; 0 when none fits
   /* Caps and the fill: a pairs segment holds at most 5 rounds per pair and a circuit at most 4 rounds. When the rows for a type are used
      up before the block is full, Endurance first adds a further circuit of fresh rows; then the block continues with the next type for the
      same focus (strength → power → endurance, wrapping, each type at most once) and the header names the mix. What no segment can fill
@@ -975,6 +990,7 @@
     if (!isDate(today)) throw new RangeError('today must be a YYYY-MM-DD date.');
     const startOffset = opts && Number.isInteger(opts.startOffset) && opts.startOffset >= 0 ? opts.startOffset : 0;
     const b = blockMinutes(sel.time);
+    const fin = finisherOf(sel), fillMin = b.main - fin; // 1.1.32: the cardio finisher's minutes come out of the main block; the fill gets the rest
     const ae = allowedExercises(library, sel);
     const type = ae.deliveredType;
     /* The type as asked (1.1.11, review H-08): a nearest-valid step that changes the type, or adds endurance rows to it, is offered, not applied; he accepts it with a tap (opts.allowTypeChange). */
@@ -985,7 +1001,7 @@
     }
     /* A template (story 6): its exercises, in order, as the first pool; the rotation is off; what the equipment or the type refuses is left out and named. */
     const tpl = opts && opts.template && Array.isArray(opts.template.names) ? opts.template : null;
-    let firstPool = ae.pool, tplInfo = null, tplKept = [];
+    let firstPool = ae.pool, tplInfo = null, tplKept = [], tplCardio = null;
     const tplNotes = [];
     if (tpl) {
       const kept = tplKept, left = [];
@@ -994,6 +1010,7 @@
         if (!r) { left.push(n + ' (no longer in the library)'); return; }
         if (!rowAllowed(r, sel.equipment, sel.machines)) { left.push(n + ' (not allowed under ' + equipLabel(sel.equipment) + ')'); return; }
         if (!r.types.includes(type)) { left.push(n + ' (not a ' + type + ' exercise)'); return; }
+        if (fin && r.pattern === 'cardio' && sel.focus !== 'cardio') { tplCardio = tplCardio || r; return; } // 1.1.32: the session's cardio row is the finisher's modality
         if ((r.pattern === 'cardio') !== (sel.focus === 'cardio')) { left.push(n + (sel.focus === 'cardio' ? ' (not a cardio modality)' : ' (a cardio row)')); return; }
         if (!kept.some(k => k.name === r.name)) kept.push(r);
       });
@@ -1002,11 +1019,11 @@
       tplInfo = { rowId: tpl.rowId || null, date: tpl.date || null, type: tpl.type || type, names: tpl.names.slice(), kept: kept.map(r => r.name), left };
       tplNotes.push('Template: your ' + focusLabel(sel.focus) + ' · ' + typeLabel(tplInfo.type) + ' session' + (tpl.date ? ' of ' + longDate(tpl.date) : '') + ' (' + kept.length + ' exercise' + (kept.length === 1 ? '' : 's') + '); the rotation is off (rule §10, the template). Swap, add or drop below.' + (left.length ? ' Left out: ' + left.join(', ') + '; rule §4 (the equipment) and §5 (the type).' : ''));
     }
-    const ctx = { library, sel, notes: ae.notes.slice().concat(tplNotes), start: tpl ? 0 : rotationStart(log, opts && opts.sessions, sel.focus, today) + startOffset, usedMain: new Set(), usedPatterns: new Set(), mainMinutes: b.main, template: !!tpl, allowMixed: !!(opts && opts.allowMixed) };
+    const ctx = { library, sel, notes: ae.notes.slice().concat(tplNotes), start: tpl ? 0 : rotationStart(log, opts && opts.sessions, sel.focus, today) + startOffset, usedMain: new Set(), usedPatterns: new Set(), mainMinutes: fillMin, template: !!tpl, allowMixed: !!(opts && opts.allowMixed) }; // 1.1.32: the round length reads the minutes the fill gets
     let main;
     try {
       main = sel.focus === 'cardio' ? composeMain([Object.assign(cardioBlock(ctx, firstPool, b.main, type), { type })], b.main)
-        : fillMain(ctx, firstPool, b.main, type, sel.focus === 'core' ? b.minCore : 0);
+        : fillMain(ctx, firstPool, fillMin, type, sel.focus === 'core' ? b.minCore : 0);
     } catch (e) {
       if (e instanceof FitError && e.fit.kind === 'mixed') { // the mix is offered, not applied (1.1.11, review H-08): the mixed build at this time if it fills within the cap, else the nearest shorter mixed one; and the nearest shorter session of the type alone
         const f = e.fit;
@@ -1016,8 +1033,10 @@
           try { const m = buildWorkout(library, sel, log, today, Object.assign({}, mixedOpts, { noFit: true })); f.mixedType = m.header.type; f.offerLabel = 'Build as ' + m.header.type; }
           catch (e2) { f.mixedNearest = nearestFit(library, sel, log, today, mixedOpts); if (f.mixedNearest) { try { f.mixedNearestType = buildWorkout(library, Object.assign({}, sel, { time: f.mixedNearest }), log, today, Object.assign({}, mixedOpts, { noFit: true })).header.type; } catch (e3) { f.mixedNearest = null; } } }
           f.alternatives = fitAlternatives(library, sel, log, today, opts); // 1.1.25
+          if (fin) f.nearestFinisher = nearestFinisher(library, sel, log, today, opts); // 1.1.32: the largest finisher that leaves a block that fills, or none
         }
-        e.message = typeLabel(type) + ' rows for ' + focusLabel(sel.focus) + ' under ' + equipLabel(sel.equipment) + ' run out after ' + f.rows + ' exercise' + (f.rows === 1 ? '' : 's') + ': ' + f.workMinutes + ' min of the ' + b.main + '-min main block, ' + f.left + ' min unfilled. Nothing is changed without your tap (rule §8, the fill and the 3-minute cap).';
+        f.finisher = fin;
+        e.message = typeLabel(type) + ' rows for ' + focusLabel(sel.focus) + ' under ' + equipLabel(sel.equipment) + ' run out after ' + f.rows + ' exercise' + (f.rows === 1 ? '' : 's') + ': ' + f.workMinutes + ' min of the ' + fillMin + '-min main block' + (fin ? ' left by the ' + fin + '-min finisher' : '') + ', ' + f.left + ' min unfilled. Nothing is changed without your tap (rule §8, the fill and the 3-minute cap).';
       }
       throw e;
     }
@@ -1025,6 +1044,22 @@
       const unused = tplKept.filter(r => !ctx.usedMain.has(r.name)).map(r => r.name);
       if (unused.length) ctx.notes.push('Not used: ' + unused.join(', ') + ': pairs take an even count, and the time allows ' + Math.floor(b.main / (TIMING[type] || TIMING.strength).roundMinutes) + ' rounds; drop one or add another (rule §8, pairing).');
       tplInfo.unused = unused;
+    }
+    /* The cardio finisher (decision 17; 1.1.32): the last segment of the main block, the Cardio block of the session's type from the cardio rows allowed; a template's cardio row first. */
+    if (fin) {
+      const cardioPool = poolFor(library, sel, 'cardio', type).filter(r => !ctx.usedMain.has(r.name)); // a row the fill used is not used again: four Cardio-focus rows carry another pattern (the sled, the swing, the burpee, mountain climbers) and a long Total body fill can hold one
+      const pool = tplCardio ? [tplCardio].concat(cardioPool.filter(r => r.name !== tplCardio.name)) : cardioPool;
+      if (!pool.length) throw new FitError('No cardio row for a ' + typeLabel(type) + ' finisher under ' + equipLabel(sel.equipment) + (sel.machines && sel.machines.length ? ' with ' + sel.machines.join(', ') : '') + ': the finisher cannot be built. Set it to none, or choose other equipment (rule §8, the finisher).',
+        { kind: 'finisher', time: sel.time, finisher: fin, nearestFinisher: 0, template: !!tpl });
+      const seg = cardioBlock(tplCardio ? Object.assign({}, ctx, { start: 0 }) : ctx, pool, fin, type);
+      seg.type = type; seg.finisher = true;
+      seg.intro = 'Cardio finisher · ' + fin + ' min, taken from the main block (rule §8, the finisher). ' + seg.intro;
+      main.segments.push(seg);
+      main.items = [].concat.apply([], main.segments.map(s => s.items)); main.used = main.items.map(i => i.name);
+      main.minutesUsed += seg.minutesUsed; main.remainder = b.main - main.minutesUsed;
+      main.kind = 'mixed'; // more than one segment, as composeMain labels it; the header's "mixed" reads the types, which the finisher does not add to
+      main.finisher = { minutes: fin, remainder: seg.remainder, name: seg.items[0].name };
+      ctx.usedMain.add(seg.items[0].name);
     }
     /* The check-in (§9): applied after the fill, so the minutes a reduction frees stay free, as easy movement at the end of the block. */
     let checkIn = null;
@@ -1037,8 +1072,8 @@
         main.easyMinutes = freed;
         main.minutesUsed = main.segments.reduce((a, s) => a + s.minutesUsed, 0);
         main.remainder = b.main - main.minutesUsed;
-        const last = main.segments[main.segments.length - 1], spare = main.remainder - freed;
-        last.remainder = main.remainder;
+        const last = main.segments.filter(s => !s.finisher).pop(), finRem = main.finisher ? main.finisher.remainder : 0, spare = main.remainder - finRem - freed; // 1.1.32: the finisher keeps its own tail
+        last.remainder = main.remainder - finRem;
         last.tail = (spare ? (last.kind === 'circuit' ? 'Change-over · ' : last.kind === 'cardio' ? 'Easy finish · ' : 'Set-up and change-over · ') + spare + ' min' : '') +
           (freed ? (spare ? ' · ' : '') + 'Easy movement · ' + freed + ' min (from the check-in: walk, cycle easy or stretch)' : '');
         main.tail = last.tail;
@@ -1050,11 +1085,12 @@
     }
     /* The cap (1.1.10, review H-01): the minutes no segment fills, less the check-in's easy movement, may not exceed FILLER_CAP_MIN; otherwise nothing is built
        and the error carries what fits and the nearest shorter session that does, for the screen to offer. He decides; the app never pads. */
-    const spare = main.remainder - (main.easyMinutes || 0);
+    const finUsed = main.finisher ? main.finisher.minutes - main.finisher.remainder : 0; // 1.1.32: the finisher's easy finish is its own, not change-over
+    const spare = main.remainder - (main.easyMinutes || 0) - (main.finisher ? main.finisher.remainder : 0);
     if (spare > FILLER_CAP_MIN) {
-      const fit = { kind: 'fill', time: sel.time, mainMinutes: b.main, workMinutes: main.minutesUsed, spare, cap: FILLER_CAP_MIN, nearestTime: null, template: !!tpl };
-      if (!(opts && opts.noFit)) { fit.nearestTime = nearestFit(library, sel, log, today, opts); fit.alternatives = fitAlternatives(library, sel, log, today, opts); } // 1.1.25: what builds as asked at this time
-      throw new FitError('Only ' + main.minutesUsed + ' min of work fits the ' + b.main + '-min main block for ' + selectionText(sel) + ': ' + spare + ' min would be set-up and change-over, above the ' + FILLER_CAP_MIN + ' min allowed. ' +
+      const fit = { kind: 'fill', time: sel.time, mainMinutes: fillMin, workMinutes: main.minutesUsed - finUsed, spare, cap: FILLER_CAP_MIN, nearestTime: null, template: !!tpl, finisher: fin };
+      if (!(opts && opts.noFit)) { fit.nearestTime = nearestFit(library, sel, log, today, opts); fit.alternatives = fitAlternatives(library, sel, log, today, opts); if (fin) fit.nearestFinisher = nearestFinisher(library, sel, log, today, opts); } // 1.1.25: what builds as asked at this time; 1.1.32: the largest finisher that fits
+      throw new FitError('Only ' + (main.minutesUsed - finUsed) + ' min of work fits the ' + fillMin + '-min main block' + (fin ? ' left by the ' + fin + '-min finisher' : '') + ' for ' + selectionText(sel) + ': ' + spare + ' min would be set-up and change-over, above the ' + FILLER_CAP_MIN + ' min allowed. ' +
         (fit.nearestTime ? 'The nearest session that fills is ' + fit.nearestTime + ' minutes.' : (tpl ? 'Add exercises, or choose a shorter time.' : 'No shorter time fills either; choose other equipment, another focus or another type.')) + ' (Rule §8, the 3-minute cap.)', fit);
     }
     const used = new Set(main.used);
@@ -1066,10 +1102,10 @@
     nameRampUp(warmup, main);
     const w = {
       version: APP_VERSION, specVersion: SPEC_VERSION, date: today, startOffset, rotationStart: tpl ? null : ctx.start, template: tplInfo, // a template build records no rotation start
-      selections: { time: sel.time, equipment: sel.equipment, machines: (sel.machines || []).slice(), focus: sel.focus, type: sel.type },
+      selections: { time: sel.time, equipment: sel.equipment, machines: (sel.machines || []).slice(), focus: sel.focus, type: sel.type, finisher: fin },
       header: {
         focus: focusLabel(sel.focus), type: main.types.map(typeLabel).join(', then '), mixed: main.types.length > 1, chosenType: typeLabel(sel.type), typeChanged: type !== sel.type,
-        total: sel.time, equipment: equipLabel(sel.equipment), machines: (sel.machines || []).slice(),
+        total: sel.time, equipment: equipLabel(sel.equipment), machines: (sel.machines || []).slice(), finisher: fin,
         showsMachines: sel.equipment in DEFAULT_MACHINES
       },
       notes: ctx.notes, checkIn, blocks: b, warmup, main, core, cooldown: { stretch }, // 1.1.31: the core is its own block; the cool-down holds the stretches
@@ -1092,6 +1128,16 @@
     const builds = s => { try { buildWorkout(library, s, log, today, inner); return true; } catch (e) { return false; } };
     return { focuses: FOCUS.map(f => f.key).filter(k => k !== sel.focus && builds(Object.assign({}, sel, { focus: k }))), types: TYPES.map(t => t.key).filter(k => k !== sel.type && builds(Object.assign({}, sel, { type: k }))) };
   }
+  /* The largest shorter finisher (down to the minimum) that leaves a main block that builds for the same selection and options; 0 when only none does; null when not even none. Each try is a full build that is not itself allowed to search. (1.1.32) */
+  function nearestFinisher(library, sel, log, today, opts) {
+    const inner = Object.assign({}, opts || {}, { noFit: true });
+    for (let f = finisherOf(sel) - FINISHER.step; f >= 0; f -= FINISHER.step) {
+      if (f && f < FINISHER.minMinutes) continue;
+      try { buildWorkout(library, Object.assign({}, sel, { finisher: f }), log, today, inner); return f; }
+      catch (e) { if (!(e instanceof FitError)) return null; }
+    }
+    return null;
+  }
   /* The nearest shorter session that fills within the cap, for the same selection and options; null when none does. Each try is a full build that is not itself allowed to search. */
   function nearestFit(library, sel, log, today, opts) {
     const inner = Object.assign({}, opts || {}, { noFit: true });
@@ -1103,7 +1149,7 @@
   }
   function workoutText(w) {
     const L = [];
-    L.push(w.header.focus + ' · ' + w.header.type + (w.header.typeChanged ? ' (you chose ' + w.header.chosenType + ')' : '') + ' · ' + w.header.total + ' min');
+    L.push(w.header.focus + ' · ' + w.header.type + (w.header.typeChanged ? ' (you chose ' + w.header.chosenType + ')' : '') + ' · ' + w.header.total + ' min' + (w.header.finisher ? ' · ' + w.header.finisher + '-min cardio finisher' : '')); // 1.1.32
     L.push(w.header.equipment + (w.header.showsMachines ? (w.header.machines.length ? ' · machines: ' + w.header.machines.map(m => (MACHINE_LABELS[m] || m).toLowerCase()).join(', ') : ' · no machines ticked') : ''));
     w.notes.forEach(n => L.push('Note: ' + n));
     L.push('Warm-up · ' + w.blocks.warmup + ' min');
@@ -1176,6 +1222,7 @@
     seg.used = seg.items.map(i => i.name);
     if (seg.kind === 'pairs' && !seg.single) reorderPairs(seg, library); // 1.1.28: after a swap across load classes the heavier row is A1 again and the pairs are back in load order
     if (seg.kind === 'cardio') seg.alternatives = base.filter(r => r.name !== next.name).map(r => r.name);
+    if (seg.finisher && w.main.finisher) w.main.finisher.name = next.name; // 1.1.32
     w.main.items = [].concat.apply([], segs.map(s => s.items));
     w.main.used = w.main.items.map(i => i.name);
     nameRampUp(w.warmup, w.main); // a swap of the first exercise renames the warm-up's ramp-up (1.0.1)
@@ -1219,9 +1266,9 @@
     const push = s => { s.index = steps.length; steps.push(s); };
     (w.warmup || []).forEach(i => push(Object.assign({ kind: 'timed', block: 'Warm-up', name: i.name, seconds: i.minutes * 60, text: i.text, cue: cueOf(i.name) },
       i.of ? { exercise: i.of } : {}))); // the ramp-up item names the first main exercise (1.0.1): the step carries it, so the screen shows its pictures, description and last time
-    const segs = w.main.segments || [w.main];
+    const segs = w.main.segments || [w.main], fillSegs = segs.filter(s => !s.finisher).length;
     segs.forEach(s => {
-      const label = 'Main block' + (segs.length > 1 ? ' · ' + typeLabel(s.type) : '');
+      const label = s.finisher ? 'Cardio finisher' : 'Main block' + (fillSegs > 1 ? ' · ' + typeLabel(s.type) : ''); // 1.1.32: the finisher's steps carry its own label
       if (s.kind === 'pairs') {
         const groups = {}, order = [];
         s.items.forEach(i => { const m = /^([A-Z])[12]$/.exec(i.tag), g = m ? m[1] : i.tag; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(i); });
@@ -1295,7 +1342,7 @@
     const warmMin = w.warmup.reduce((a, i) => a + i.minutes, 0);
     if (warmMin !== b.warmup) v.push('warm-up items sum to ' + warmMin + ', not ' + b.warmup);
     if (w.main.minutesUsed + w.main.remainder !== b.main) v.push('main block does not account for its minutes');
-    const spareMin = (w.main.remainder || 0) - (w.main.easyMinutes || 0); // the cap (1.1.10, review H-01): never more than FILLER_CAP_MIN min of set-up and change-over
+    const spareMin = (w.main.remainder || 0) - (w.main.easyMinutes || 0) - (w.main.finisher ? w.main.finisher.remainder || 0 : 0); // the cap (1.1.10, review H-01): never more than FILLER_CAP_MIN min of set-up and change-over; the finisher's easy finish is its own (1.1.32)
     if (spareMin > FILLER_CAP_MIN) v.push('main block carries ' + spareMin + ' min of set-up and change-over, above the cap of ' + FILLER_CAP_MIN);
     const stretchMin = w.cooldown.stretch.reduce((a, i) => a + i.minutes, 0);
     if (stretchMin !== b.cooldown) v.push('cool-down items sum to ' + stretchMin + ', not ' + b.cooldown);
@@ -1323,6 +1370,19 @@
     const segs = w.main.segments || [w.main];
     const segUsed = segs.reduce((a, s) => a + s.minutesUsed, 0);
     if (segUsed !== w.main.minutesUsed) v.push('segments use ' + segUsed + ' min, the block says ' + w.main.minutesUsed);
+    const fin = finisherOf(sel), fins = segs.filter(s => s.finisher); // the cardio finisher (decision 17; 1.1.32)
+    if (fin) {
+      const fs = fins[0];
+      if (fins.length !== 1 || segs[segs.length - 1] !== fs) v.push('the cardio finisher is not the last segment of the main block');
+      else {
+        const row = findRow(library, fs.items[0].name);
+        if (fs.kind !== 'cardio' || fs.type !== w.main.types[0]) v.push('the cardio finisher is not the Cardio block of the session type');
+        if (fs.minutesUsed + (fs.remainder || 0) !== fin) v.push('the cardio finisher holds ' + (fs.minutesUsed + (fs.remainder || 0)) + ' min, not ' + fin);
+        if (!row || !row.focus.includes('cardio') || !row.types.includes(fs.type)) v.push('the cardio finisher row is not a Cardio-focus row of the session type'); // the Cardio focus pool as it is: four of its rows carry another pattern (the burpee, mountain climbers, the sled, kettlebell swing intervals)
+        if (!w.main.finisher || w.main.finisher.minutes !== fin || w.main.finisher.name !== fs.items[0].name) v.push('the main block does not record the finisher as built');
+      }
+      if (sel.focus === 'cardio') v.push('a cardio finisher under the Cardio focus');
+    } else if (fins.length) v.push('a cardio finisher the selection did not ask for');
     if (segs.length > 1 && segs.some(s => s.type !== segs[0].type) && !/, then /.test(w.header.type)) v.push('a mixed block without a mixed header');
     segs.forEach((s, si) => {
       const where = segs.length > 1 ? ' (segment ' + (si + 1) + ')' : '';
@@ -1363,7 +1423,7 @@
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,
     validateSelections, validateGoal, validateLogRow, checkLogRow, serializeLog, parseLog,
-    allowedExercises, buildWorkout, nearestFit, fitAlternatives, FitError, FILLER_CAP_MIN, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, regionOf, regionsPair, groupOf, groupsPair, pairRule, loadRank,
+    allowedExercises, buildWorkout, nearestFit, fitAlternatives, FitError, FILLER_CAP_MIN, FINISHER, finisherOf, maxFinisher, nearestFinisher, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, regionOf, regionsPair, groupOf, groupsPair, pairRule, loadRank,
     ENERGY, AREAS, SORENESS, PAIN, FOCUS_AREAS, validateCheckIn, checkInDecision, SAFETY_LINE,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
     performSteps, shownFrom, shownBefore, setsDone, lastSessionTemplate, templateCandidates,
