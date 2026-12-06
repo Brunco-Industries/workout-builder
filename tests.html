@@ -458,17 +458,19 @@
     return { actual: 'core severe: ' + a.action + ', alternatives ' + a.alternatives.length + ', "' + a.line + '"; core moderate: ' + b.action + '; lower severe: ' + c.action + ', "' + c.line + '"; cardio core severe: ' + d.action + '; focuses with core ' + withCore + '; build ' + (threw ? 'throws' : 'DOES NOT throw'), pass: ok };
   });
 
-  await check('U42', 'the safety line and the pain question (1.1.9, review H-02): every build carries the standing line and its text ends with it; the audit flags a build without it; the check-in refuses a bad pain answer; "yes" stops the build whatever the energy, with its own line; "no" changes nothing', 'line on the build and last in the text, audit clean; removal flagged; "maybe" refused; pain yes → stop, build throws; pain no → none', () => {
+  await check('U42', 'the safety line and the pain question (1.1.9, review H-02): every build carries the standing line and its text ends with it; the audit flags a build without it; the check-in refuses a bad pain answer; "yes" stops the build whatever else is answered, energy 2 and moderate soreness included (1.1.15), with its own line; "no" changes nothing', 'line on the build and last in the text, audit clean; removal flagged; "maybe" refused; pain yes → stop, build throws; pain no → none', () => {
     const s = sel(45, 'full-gym', 'upper', 'strength'), w = E.buildWorkout(lib, s, [], TODAY);
     const has = w.safety === E.SAFETY_LINE && w.text.split('\n').pop() === E.SAFETY_LINE && E.audit(w, lib).length === 0;
     const bad = JSON.parse(JSON.stringify(w)); bad.safety = ''; bad.text = bad.text.replace(E.SAFETY_LINE, '');
     const flagged = E.audit(bad, lib).some(x => /safety line/.test(x));
     const refused = E.validateCheckIn({ pain: 'maybe' }).length;
     const d = E.checkInDecision(s, { energy: 5, pain: 'yes' });
+    const combos = [{ pain: 'yes', energy: 2 }, { pain: 'yes', soreness: { upper: 'moderate' } }, { pain: 'yes', energy: 1 }, { pain: 'yes', soreness: { upper: 'severe' } }, { pain: 'yes', energy: 2, soreness: { upper: 'moderate', core: 'severe' } }]; // 1.1.15: pain with energy 2 or moderate soreness used to come back as "reduce" and build
+    const stops = combos.map(c => E.checkInDecision(s, c).action), builds = combos.map(c => { try { E.buildWorkout(lib, s, [], TODAY, { checkIn: c }); return 'BUILT'; } catch (e) { return e instanceof RangeError && /Pain or injury/.test(e.message) ? 'throws' : 'ERROR'; } });
     let threw = false; try { E.buildWorkout(lib, s, [], TODAY, { checkIn: { pain: 'yes' } }); } catch (e) { threw = e instanceof RangeError && /Pain or injury/.test(e.message); }
     const no = E.checkInDecision(s, { pain: 'no' });
-    const ok = has && flagged && refused === 1 && d.action === 'stop' && /Stop, and see a professional/.test(d.line) && d.alternatives.length === 0 && threw && no.action === 'none' && no.answered;
-    return { actual: 'line ' + (has ? 'present and last' : 'MISSING') + '; removal ' + (flagged ? 'flagged' : 'NOT flagged') + '; "maybe" errors ' + refused + '; pain yes → ' + d.action + ' "' + d.line + '", build ' + (threw ? 'throws' : 'DOES NOT throw') + '; pain no → ' + no.action, pass: ok };
+    const ok = has && flagged && refused === 1 && d.action === 'stop' && /Stop, and see a professional/.test(d.line) && d.alternatives.length === 0 && threw && no.action === 'none' && no.answered && stops.every(a => a === 'stop') && builds.every(b => b === 'throws');
+    return { actual: 'line ' + (has ? 'present and last' : 'MISSING') + '; removal ' + (flagged ? 'flagged' : 'NOT flagged') + '; "maybe" errors ' + refused + '; pain yes → ' + d.action + ' "' + d.line + '", build ' + (threw ? 'throws' : 'DOES NOT throw') + '; pain no → ' + no.action + '; pain with energy 2 / moderate / energy 1 / severe / all three: ' + stops.join(', ') + ', builds ' + builds.join(', '), pass: ok };
   });
 
   await check('U43', 'the cap on set-up and change-over (1.1.10, review H-01): 120 · Bodyweight only · Upper body · Endurance, with the mix accepted (1.1.11), is refused with what fits and the nearest shorter session; that session builds within 3 min of slack and the audit passes it; the next longer time is refused too; a doctored build over the cap is flagged; noFit skips the search', '56 min would be filler → refused; nearest shorter session builds with ≤ 3 min; +5 refused; audit flags 10 min; noFit → nearest null', () => {
@@ -756,14 +758,14 @@
     const ok = /Severe soreness \(core\)/.test(line) && /A rest day is offered/.test(card) && nothing;
     return { actual: 'line "' + line + '"; card "' + card.slice(0, 80) + '"; pending ' + (nothing ? 'none' : 'PRESENT'), pass: ok };
   });
-  await check('S12', 'SCREEN the safety line and the pain question (1.1.9, review H-02): build 45 · Full gym · Upper body · Strength and Start; then answer Pain or injury: Yes and Build', 'the built workout and the step both show the standing line; with pain Yes the card reads "Stop, and see a professional" and nothing is built', async () => {
+  await check('S12', 'SCREEN the safety line and the pain question (1.1.9, review H-02): build 45 · Full gym · Upper body · Strength and Start; then answer Pain or injury: Yes with energy 2 and Build', 'the built workout and the step both show the standing line; with pain Yes and energy 2 the card reads "Stop, and see a professional" and nothing is built', async () => {
     const app = await openApp();
     await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
     const onCard = Array.from(app.doc.querySelectorAll('#resultArea .safety')).map(e => e.textContent).includes(E.SAFETY_LINE);
     await app.tap('Start the workout');
     const onStep = Array.from(app.doc.querySelectorAll('#performView .safety')).map(e => e.textContent).includes(E.SAFETY_LINE);
     await app.tap('pBack'); // at step 1: back to the built workout
-    app.doc.querySelector('#painChips .chip[data-key=yes]').click(); await sleep(150);
+    app.doc.querySelector('#painChips .chip[data-key=yes]').click(); await sleep(150); app.doc.querySelector('#energyChips .chip[data-key="2"]').click(); await sleep(150); // pain with energy 2 (1.1.15): still a stop
     const line = app.$('checkInLine').textContent;
     await app.tap(/^Build the 45/);
     const card = squash(app.$('resultArea').innerText), nothing = !app.state().pending;
