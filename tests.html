@@ -417,13 +417,14 @@
     return { actual: a.join(' · ') + ' for "' + ex + '" (set steps ' + (i1 + 1) + ' and ' + (i2 + 1) + ', rest ' + (rest + 1) + ', other "' + other.exercise + '")', pass: eq(a, [1, 2, 0, 0]) && i2 > i1 };
   });
 
-  await check('U38', 'statuses and minutes (1.1.3, review H-12; 1.1.34, Stephen\'s rule of 2026-12-06 on N-08): checkLogRow refuses minutes on a skipped entry, minutes at or above the selection on a shortened one and fewer than 15 minutes on a done one and, from 1.1.38 (his "yes" of the same night), on a swapped one, keeps the format rules and accepts the rest; a skipped entry writes no exercise rows', 'skipped+45 refused; shortened 45 of 45 refused; shortened 30 of 45 ok; done 45 of 45 ok; 17 min refused (format); done 10 of 45 refused, done 15 of 45 ok, done 14 of 15 refused, shortened 10 of 45 ok, done with no minutes ok; swapped 10 of 45 refused naming swapped, swapped 15 ok, swapped with no minutes ok; skipped → 0 session rows, done → one per exercise', () => {
+  await check('U38', 'statuses and minutes (1.1.3, review H-12; 1.1.34, Stephen\'s rule of 2026-12-06 on N-08): checkLogRow refuses minutes on a skipped entry, minutes at or above the selection on a shortened one and fewer than 15 minutes on a done one and, from 1.1.38 (his "yes" of the same night), on a swapped one, and from 1.1.39 (the same "yes") a blank on a shortened entry dated from 2026-12-06, keeps the format rules and accepts the rest; a skipped entry writes no exercise rows', 'skipped+45 refused; shortened 45 of 45 refused; shortened 30 of 45 ok; done 45 of 45 ok; 17 min refused (format); done 10 of 45 refused, done 15 of 45 ok, done 14 of 15 refused, shortened 10 of 45 ok, done with no minutes ok; swapped 10 of 45 refused naming swapped, swapped 15 ok, swapped with no minutes ok; shortened with no minutes dated 2026-10-05 ok (before the rule), dated 2026-12-06 refused naming the minutes, dated 2026-12-06 with 20 ok; skipped → 0 session rows, done → one per exercise', () => {
     const mk = (status, am, t) => row('2026-10-05', 'upper', status, { time_selected_min: t || 45, actual_min: am === undefined ? '' : am });
     const a = [E.checkLogRow(mk('skipped', 45)).length, E.checkLogRow(mk('shortened', 45)).length, E.checkLogRow(mk('shortened', 30)).length, E.checkLogRow(mk('done', 45)).length, E.checkLogRow(mk('done', '', 17)).length];
     const d = [E.checkLogRow(mk('done', 10)).length, E.checkLogRow(mk('done', 15)).length, E.checkLogRow(mk('done', 14, 15)).length, E.checkLogRow(mk('shortened', 10)).length, E.checkLogRow(mk('done')).length], dmsg = E.checkLogRow(mk('done', 10))[0] || '', sw = [E.checkLogRow(mk('swapped', 10)).length, E.checkLogRow(mk('swapped', 15)).length, E.checkLogRow(mk('swapped')).length], swmsg = E.checkLogRow(mk('swapped', 10))[0] || ''; // 1.1.38
+    const late = (status, am) => Object.assign(mk(status, am), { date: '2026-12-06', week_start: E.mondayOf('2026-12-06') }), sh = [E.checkLogRow(mk('shortened')).length, E.checkLogRow(late('shortened')).length, E.checkLogRow(late('shortened', 20)).length], shmsg = E.checkLogRow(late('shortened'))[0] || ''; // 1.1.39
     const w = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY);
     const none = E.sessionRowsFromWorkout(w, { id: 'x', date: TODAY, status: 'skipped' }, null).length, some = E.sessionRowsFromWorkout(w, { id: 'x', date: TODAY, status: 'done' }, null).length;
-    return { actual: 'errors ' + a.join('/') + '; done 10/15/14-of-15, shortened 10, done blank: ' + d.join('/') + ' ("' + dmsg + '"); swapped 10/15/blank: ' + sw.join('/') + ' ("' + swmsg.slice(0, 60) + '…"); skipped → ' + none + ' rows, done → ' + some + '; "' + E.checkLogRow(mk('skipped', 45))[0] + '"', pass: a[0] === 1 && a[1] === 1 && a[2] === 0 && a[3] === 0 && a[4] >= 1 && d[0] === 1 && d[1] === 0 && d[2] === 1 && d[3] === 0 && d[4] === 0 && /at least 15 minutes/.test(dmsg) && sw[0] === 1 && sw[1] === 0 && sw[2] === 0 && /swapped/.test(swmsg) && E.MIN_DONE_MIN === 15 && none === 0 && some === w.main.items.length };
+    return { actual: 'errors ' + a.join('/') + '; done 10/15/14-of-15, shortened 10, done blank: ' + d.join('/') + ' ("' + dmsg + '"); swapped 10/15/blank: ' + sw.join('/') + ' ("' + swmsg.slice(0, 60) + '…"); shortened blank before/from 2026-12-06, with 20: ' + sh.join('/') + ' ("' + shmsg.slice(0, 60) + '…"); skipped → ' + none + ' rows, done → ' + some + '; "' + E.checkLogRow(mk('skipped', 45))[0] + '"', pass: a[0] === 1 && a[1] === 1 && a[2] === 0 && a[3] === 0 && a[4] >= 1 && d[0] === 1 && d[1] === 0 && d[2] === 1 && d[3] === 0 && d[4] === 0 && /at least 15 minutes/.test(dmsg) && sw[0] === 1 && sw[1] === 0 && sw[2] === 0 && /swapped/.test(swmsg) && sh[0] === 0 && sh[1] === 1 && sh[2] === 0 && /carries the minutes/.test(shmsg) && E.MIN_DONE_MIN === 15 && none === 0 && some === w.main.items.length };
   });
 
   await check('U39', 'import rules (1.1.4, review H-11): parseLog refuses a future date, minutes over 300, minutes on a skipped entry and a header with no entries; names identical lines as a warning and keeps them; a note that starts with = is exported with an apostrophe and comes back without it, the session record the same', 'future date refused at line 2; 999 refused; skipped+45 refused; header-only refused; 3 identical rows kept with 2 warnings; "=1+1" → "\'=1+1" in the file → "=1+1" back; "-5 min easy" the same in the session record', () => {
@@ -948,7 +949,7 @@
     const ex = steps[app.state().pending.perform.i].exercise;
     await app.tap('pDone');
     const re = await openApp(true);
-    await re.tap('Shortened');
+    await re.tap('Shortened'); re.$('shMin').value = '20'; re.$('shMin').dispatchEvent(new re.win.Event('input')); await re.tap('shSave'); // from 1.1.39 Shortened asks for the minutes first
     const s = re.state(), r = s.log[0] || {}, rows = s.sessions.filter(x => x.row_id === r.id), mine = rows.find(x => x.exercise === ex) || {}, card = re.$('logArea').innerText;
     const ok = r.status === 'shortened' && mine.done_sets === 1 && /1 with what you did/.test(card);
     return { actual: 'row ' + r.status + '; "' + ex + '" done_sets ' + JSON.stringify(mine.done_sets) + ' of ' + rows.length + ' rows; card "' + (card.match(/Details saved[^.]*\./) || [''])[0] + '"', pass: ok };
@@ -976,18 +977,22 @@
     const ok = station.sets === 1 && first.sets === 1 && second.sets === 1 && ex2 !== ex && set.sets === 1;
     return { actual: '"' + ex + '" after Done early ×3 with Back: ' + JSON.stringify(station) + '; next station "' + ex2 + '": ' + JSON.stringify(second) + ', first still ' + JSON.stringify(first) + '; set "' + sx + '" after Done set ×2 with Back: ' + JSON.stringify(set), pass: ok };
   });
-  await check('S6', 'SCREEN statuses (1.1.3, review H-12): log Shortened, then type 45 and 30 into Actual minutes; build again and log Skipped', 'the shortened card offers Cut short only, refuses 45 (the selection) and saves 30; the skipped entry has no minutes field and no exercise rows', async () => {
+  await check('S6', 'SCREEN statuses (1.1.3, review H-12; 1.1.39, Stephen\'s rule of 2026-12-06): tap Shortened, read the form, Save with 20 minutes; then type 45, a blank and 30 into Actual minutes; build again and log Skipped', 'Shortened records nothing until the minutes are saved; the entry holds 20; the card offers Cut short only, refuses 45 (the selection) and the blank (the minutes are needed), and saves 30; the skipped entry has no minutes field and no exercise rows', async () => {
     const app = await openApp();
     await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
     await app.tap('Shortened');
+    const formShown = !!app.$('shMin') && app.state().log.length === 0, saveOff = app.$('shSave').disabled;
+    app.$('shMin').value = '20'; app.$('shMin').dispatchEvent(new app.win.Event('input')); await app.tap('shSave');
+    const logged = app.state().log[0] || {}, at20 = logged.status === 'shortened' && logged.actual_min === 20;
     const chips = Array.from(app.doc.querySelectorAll('#timeFeel .chip')).map(b => b.textContent.trim());
     const type = async v => { const inp = app.$('minIn'); inp.value = v; inp.dispatchEvent(new app.win.Event('input')); await sleep(100); };
     await type('45'); const err = app.$('recErr').textContent, after45 = app.state().log[0].actual_min;
+    await type(''); const errBlank = app.$('recErr').textContent, afterBlank = app.state().log[0].actual_min;
     await type('30'); const after30 = app.state().log[0].actual_min;
     await app.tap(/^Build the 45/); await app.tap('Skipped');
     const s = app.state(), sk = s.log.find(r => r.status === 'skipped') || {}, rows = s.sessions.filter(x => x.row_id === sk.id).length, noField = !app.$('minIn');
-    const ok = eq(chips, ['Cut short']) && /fewer minutes/.test(err) && after45 === '' && after30 === 30 && !!sk.id && rows === 0 && noField;
-    return { actual: 'chips ' + JSON.stringify(chips) + '; 45 → "' + err.slice(0, 70) + '", saved ' + JSON.stringify(after45) + '; 30 → saved ' + JSON.stringify(after30) + '; skipped: ' + rows + ' exercise rows, minutes field ' + (noField ? 'absent' : 'PRESENT'), pass: ok };
+    const ok = formShown && saveOff && at20 && eq(chips, ['Cut short']) && /fewer minutes/.test(err) && after45 === 20 && /carries the minutes/.test(errBlank) && afterBlank === 20 && after30 === 30 && !!sk.id && rows === 0 && noField;
+    return { actual: 'form before any entry: ' + formShown + ', Save disabled until a number: ' + saveOff + '; saved as shortened with 20: ' + at20 + '; chips ' + JSON.stringify(chips) + '; 45 → "' + err.slice(0, 60) + '", kept ' + JSON.stringify(after45) + '; blank → "' + errBlank.slice(0, 60) + '", kept ' + JSON.stringify(afterBlank) + '; 30 → saved ' + JSON.stringify(after30) + '; skipped: ' + rows + ' exercise rows, minutes field ' + (noField ? 'absent' : 'PRESENT'), pass: ok };
   });
   await check('S7', 'SCREEN import rules (1.1.4, review H-11): files with a future date and 999 minutes, with minutes on a skipped entry, and with a header only are refused naming the line; two identical rows are offered with a warning and the exercise rows of entries the file does not hold are named; Replace removes them; Undo import restores them', 'three refusals with "Line 2"; the warning and the row count on the card; after Replace log 2, sessions 0; after Undo log 1 and the rows back', async () => {
     const app = await openApp();
@@ -1271,6 +1276,19 @@
     const s = app.state(), r = s.log[0] || {}, row = s.sessions.find(x => x.row_id === r.id && x.exercise === ex) || {};
     const ok = chips.join(',') === 'Easy,Right,Too hard,Pain' && /Pain reported/.test(line) && !!stored && stored.feel === 'pain' && row.feel === 'pain' && (r.note || '').indexOf('pain reported: ' + ex) >= 0;
     return { actual: 'chips ' + chips.join(',') + '; line "' + line.slice(0, 60) + '…"; stored feel ' + (stored && stored.feel) + '; session row feel ' + row.feel + '; note "' + (r.note || '') + '"', pass: ok };
+  });
+  await check('S28', 'SCREEN a workout done without a build, logged as shortened (1.1.39): open the offline card, choose 45 · Full gym · Upper body · Strength, tap Log as shortened with no minutes, then with 20', 'the first tap records nothing and the card says the minutes are needed; the second records a shortened entry with 20 minutes and the note "logged without a build"', async () => {
+    const app = await openApp();
+    await app.setGoal(3);
+    await app.tap('Did a workout without the app? Log it');
+    const pick = async (id, key) => { const b = Array.from(app.doc.querySelectorAll('#' + id + ' .chip')).find(c => c.dataset.key === String(key)); b.click(); await sleep(120); };
+    await pick('oTime', 45); await pick('oEquip', 'full-gym'); await pick('oFocus', 'upper'); await pick('oType', 'strength');
+    await app.tap('oShort');
+    const err = app.$('oErr') ? app.$('oErr').textContent : '', none = app.state().log.length === 0;
+    app.$('oMin').value = '20'; await app.tap('oShort');
+    const r = app.state().log[0] || {};
+    const ok = none && /carries the minutes/.test(err) && r.status === 'shortened' && r.actual_min === 20 && r.time_selected_min === 45 && r.note === 'logged without a build';
+    return { actual: 'no minutes → ' + (none ? 'nothing recorded' : 'RECORDED') + ', "' + err.slice(0, 80) + '"; with 20 → ' + (r.status || 'nothing') + ' ' + JSON.stringify(r.actual_min) + ' of ' + r.time_selected_min + ', note "' + (r.note || '') + '"', pass: ok };
   });
   closeApp();
 

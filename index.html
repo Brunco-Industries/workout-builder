@@ -328,7 +328,7 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const ST = loadState();
-  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null, finisher: 0 }, result: null, stale: false, swapping: false, goalEditing: false, importUndo: null, pics: false, keepFull: false };
+  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null, finisher: 0 }, result: null, stale: false, swapping: false, shortening: false, goalEditing: false, importUndo: null, pics: false, keepFull: false };
   if (ST.setup) { // the last set-up comes back; the workout itself does not, so nothing stale can be logged
     S.sel.time = ST.setup.time; S.sel.equipment = ST.setup.equipment; S.sel.focus = ST.setup.focus; S.sel.type = ST.setup.type; S.sel.finisher = ST.setup.focus === 'cardio' ? 0 : (ST.setup.finisher || 0);
     S.sel.machines = S.sel.equipment ? rememberedMachines(S.sel.equipment) : [];
@@ -830,6 +830,18 @@
     if (entry) { renderRecorded(el, entry); return; }
     const canLog = S.result && !S.stale && S.result.check.ok;
     if (!canLog) { el.innerHTML = ''; return; }
+    if (S.shortening) { // 1.1.39 (Stephen's rule of 2026-12-06): a shortened entry carries the minutes he did, so they are asked for before the entry is recorded; nothing is logged until he saves
+      const t = S.result.selections.time;
+      el.innerHTML = '<div class="card"><h3>Shortened: how many minutes did you do?</h3><p class="hint">Fewer than the ' + t + ' selected, the same focus and type. If you trained a different focus or type, use Swapped instead.</p>' +
+        '<div class="field"><label for="shMin" class="lbl">Minutes you did</label><input id="shMin" type="number" inputmode="numeric" min="1" max="' + (t - 1) + '" placeholder="whole minutes"></div>' +
+        '<p class="ferr" id="shErr" hidden></p>' +
+        '<button class="btn" id="shSave" type="button" disabled>Enter the minutes</button><button class="btn ghost" id="shCancel" type="button">Cancel</button></div>';
+      const refresh = () => { const ok = /^\d+$/.test($('shMin').value.trim()); $('shSave').disabled = !ok; $('shSave').textContent = ok ? 'Save as shortened' : 'Enter the minutes'; };
+      $('shMin').oninput = refresh; refresh(); $('shMin').focus();
+      $('shSave').onclick = () => { const v = $('shMin').value.trim(); if (!/^\d+$/.test(v)) return; const errs = record('shortened', null, Number(v)); if (errs && errs.length && $('shErr')) { $('shErr').hidden = false; $('shErr').textContent = errs[0]; } };
+      $('shCancel').onclick = () => { S.shortening = false; renderLog(); };
+      return;
+    }
     if (S.swapping) {
       el.innerHTML = '<div class="card"><h3>Swapped: what did you do instead?</h3>' +
         '<div class="row"><span class="lbl">Focus actually trained</span><div class="chips" id="swFocus"></div></div>' +
@@ -849,12 +861,12 @@
     el.classList.add('sticky');
     el.innerHTML = '<div class="logwrap"><p class="safety">' + esc(SAFETY_SHORT) + '</p><span class="lbl">Log this workout</span><div class="logbar">' + // the short form rides with the pinned bar (1.1.16), so it is on screen whenever he can log
       '<button type="button" data-status="done">Done</button><button type="button" data-status="shortened">Shortened</button><button type="button" data-status="swapped">Swapped</button><button type="button" data-status="skipped">Skipped</button></div>' +
-      '<p class="hint" style="margin:6px 0 0">Done: as built. Shortened: the same focus and type in less time. Swapped: you trained a different focus or type. Skipped: you did not train, and it does not count.</p></div>';
+      '<p class="hint" style="margin:6px 0 0">Done: as built. Shortened: the same focus and type in less time; you enter the minutes. Swapped: you trained a different focus or type. Skipped: you did not train, and it does not count.</p></div>';
     el.querySelectorAll('[data-status]').forEach(b => {
-      b.onclick = () => { const st = b.getAttribute('data-status'); if (st === 'swapped') { S.swapping = true; renderLog(); return; } record(st, null); };
+      b.onclick = () => { const st = b.getAttribute('data-status'); if (st === 'swapped') { S.swapping = true; renderLog(); return; } if (st === 'shortened') { S.shortening = true; renderLog(); return; } record(st, null); }; // swapped asks what he did, shortened how many minutes (1.1.39), before anything is recorded
     });
   }
-  function record(status, swapped) {
+  function record(status, swapped, minutes) { // minutes: given by the Shortened form (1.1.39); otherwise the entry starts with none and the card asks
     if (!S.result || S.stale || !S.result.check.ok) return; // never log a workout other than the one on screen, and never one that does not add up
     const w = S.result, d = w.date || today(); // the day it was built: today, or the earlier day of an offered build; editable on the card
     const performed = S.performed || (ST.pending && ST.pending.perform && ST.pending.perform.performed) || null; // what he entered, also after a reload mid-workout (1.1.1, review H-07); read before the row so the note can name a pain report (1.1.37)
@@ -862,14 +874,14 @@
     const row = {
       id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: w.selections.time, equipment: w.selections.equipment,
       focus: swapped ? swapped.focus : w.selections.focus, type: swapped ? swapped.type : (w.header.typeChanged ? w.main.types[0] : w.selections.type), // a type change he accepted at build time (1.1.11) is recorded as trained, the selection in the note
-      status, actual_min: '', note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.header.addedEndurance ? 'built with endurance rows added' : '', painNames.length ? 'pain reported: ' + painNames.join(', ') : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
+      status, actual_min: minutes === undefined ? '' : minutes, note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.header.addedEndurance ? 'built with endurance rows added' : '', painNames.length ? 'pain reported: ' + painNames.join(', ') : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
     };
     const errs = E.checkLogRow(row); // the format and the status rules, the same as an import (1.1.3)
-    if (errs.length) { toast('Not recorded: ' + errs[0]); return; }
+    if (errs.length) { toast('Not recorded: ' + errs[0]); return errs; }
     ST.log.push(row);
 
     E.sessionRowsFromWorkout(w, row, performed).forEach(s => ST.sessions.push(s)); // RECORD: the exercises as built, with what he did if the workout was performed
-    S.performed = null; ST.lastId = row.id; S.swapping = false; ST.pending = null; S.offered = false; saveState();
+    S.performed = null; ST.lastId = row.id; S.swapping = false; S.shortening = false; ST.pending = null; S.offered = false; saveState();
     renderGoal(); renderBuild(); renderResult(); renderLog(); // renderBuild: the "Start from last time" offer follows the record
     const r = $('logArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -890,7 +902,7 @@
       '<p class="hint" id="recSaved" style="margin:8px 0 4px">' + esc(savedLine()) + '</p>' +
       '<details><summary class="hint">Show the saved row</summary><table class="rowtbl" id="rowTbl"></table></details>' +
       '<div class="field"><label for="dateIn" class="lbl">Date trained</label><input id="dateIn" type="date" value="' + esc(row.date) + '" max="' + esc(today()) + '"></div>' +
-      (row.status === 'skipped' ? '' : '<div class="field"><label for="minIn" class="lbl">Actual minutes</label><input id="minIn" type="number" inputmode="numeric" min="1" max="300" placeholder="optional, blank stays blank" value="' + esc(row.actual_min) + '"></div>') +
+      (row.status === 'skipped' ? '' : '<div class="field"><label for="minIn" class="lbl">Actual minutes</label><input id="minIn" type="number" inputmode="numeric" min="1" max="300" placeholder="' + (row.status === 'shortened' && row.date >= E.SHORTENED_MINUTES_FROM ? 'needed on a shortened entry' : 'optional, blank stays blank') + '" value="' + esc(row.actual_min) + '"></div>') +
       '<div class="field"><label for="noteIn" class="lbl">Note</label><input id="noteIn" type="text" placeholder="optional, your words" value="' + esc(row.note) + '"></div>' +
       '<p class="ferr" id="recErr" hidden></p>' +
       '<button class="btn ghost" id="undoBtn" type="button">Undo this entry</button></div>';
@@ -1017,6 +1029,7 @@
         '<div class="row"><span class="lbl">Equipment</span><div class="chips" id="oEquip"></div></div>' +
         '<div class="row"><span class="lbl">Focus</span><div class="chips" id="oFocus"></div></div>' +
         '<div class="row"><span class="lbl">Type</span><div class="chips" id="oType"></div></div>' +
+        '<div class="field"><label for="oMin" class="lbl">Minutes you did</label><input id="oMin" type="number" inputmode="numeric" min="1" max="300" placeholder="needed for shortened, optional for done"></div>' + // 1.1.39: a shortened entry carries its minutes
         '<div class="logbar" style="margin-top:8px;grid-template-columns:1fr 1fr"><button type="button" id="oDone">Log as done</button><button type="button" id="oShort">Log as shortened</button></div><p class="ferr" id="oErr" hidden></p></div>';
     }
     chipRow('oTime', O_TIMES.map(t => [t, String(t)]), k => O.sel.time === k, k => { O.sel.time = k; renderOffline(); });
@@ -1029,7 +1042,8 @@
   }
   function recordOffline(status) {
     const d = today();
-    const row = { id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: O.sel.time, equipment: O.sel.equipment, focus: O.sel.focus, type: O.sel.type, status, actual_min: '', note: 'logged without a build' };
+    const v = $('oMin') ? $('oMin').value.trim() : '', am = v === '' ? '' : (/^\d+$/.test(v) ? Number(v) : v); // the minutes field (1.1.39): checked by the same rules as every entry
+    const row = { id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: O.sel.time, equipment: O.sel.equipment, focus: O.sel.focus, type: O.sel.type, status, actual_min: am, note: 'logged without a build' };
     const errs = E.checkLogRow(row);
     if (errs.length) { const e = $('oErr'); e.hidden = false; e.textContent = 'Not recorded: ' + errs[0]; return; }
     ST.log.push(row); ST.lastId = row.id; O.open = false; S.result = null; S.stale = false; saveState();
