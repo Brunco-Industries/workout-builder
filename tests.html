@@ -803,6 +803,22 @@
     return { actual: '120 · Full gym · Upper body · Endurance, energy 2: ' + red.main.easyMinutes + ' min freed, offer ' + N + ' (expected ' + expected + '); the ' + N + '-minute build: easy minutes ' + (sh.main.easyMinutes || 0) + ', kept ' + sh.checkIn.kept + ', from ' + sh.checkIn.shorterFrom + ', line "' + (sh.notes[0] || '').slice(0, 100) + '…", audit ' + (v.length ? v.join('; ') : 'clean') + '; sweep at 30/60/120: ' + offers + ' offers, ' + wrong + ' wrong, ' + built + ' shorter builds (' + withEasy + ' with easy movement), ' + refused + ' refused as a fit, ' + other + ' other errors', pass };
   });
 
+  await check('U60', 'the easy movement in steps of at most 5 minutes (1.1.42; the team\'s N-09 suggestion, part 2; Stephen, 2026-12-06: "build both parts"; the team\'s details [PROPOSED] row 37b): easySteps splits the freed minutes as evenly as possible into steps of at most 5; the perform steps of a reduced workout carry them, each at most 300 s, summing to the freed minutes, named "Easy movement k of n"; the card\'s tail says how many steps; a workout without a reduction has no easy step', 'easySteps(26) = 5,5,4,4,4,4; (5) = 5; (8) = 4,4; (3) = 3; 120 · Full gym · Upper body · Endurance with energy 2: 25 min freed → 5 steps of 5 min named 1 of 5 … 5 of 5, the tail says "timed in 5 steps of at most 5 min"; over every default selection at 60 and 120 with energy 2 every easy step is at most 300 s and the steps sum to the freed minutes; 0 easy steps without a reduction', () => {
+    const a = E.easySteps(26).join(','), b = E.easySteps(5).join(','), c = E.easySteps(8).join(','), d = E.easySteps(3).join(',');
+    const s = sel(120, 'full-gym', 'upper', 'endurance'), w = E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 2 } }), steps = E.performSteps(w, lib).filter(x => /^Easy movement/.test(x.name));
+    const names = steps.map(x => x.name).join(' | '), sum = steps.reduce((t, x) => t + x.seconds, 0), tail = w.main.tail || '';
+    let long = 0, mismatch = 0, checked = 0, plainEasy = 0;
+    E.EQUIPMENT.forEach(eq => E.FOCUS.forEach(f => E.TYPES.forEach(t => [60, 120].forEach(time => {
+      let r, p; try { r = E.buildWorkout(lib, sel(time, eq.key, f.key, t.key), [], TODAY, { checkIn: { energy: 2 } }); p = E.buildWorkout(lib, sel(time, eq.key, f.key, t.key), [], TODAY); } catch (e) { return; }
+      const es = E.performSteps(r, lib).filter(x => /^Easy movement/.test(x.name)); checked++;
+      if (es.some(x => x.seconds > E.EASY_STEP_MIN * 60)) long++;
+      if (es.reduce((q, x) => q + x.seconds, 0) !== (r.main.easyMinutes || 0) * 60) mismatch++;
+      plainEasy += E.performSteps(p, lib).filter(x => /^Easy movement/.test(x.name)).length;
+    }))));
+    const pass = a === '5,5,4,4,4,4' && b === '5' && c === '4,4' && d === '3' && w.main.easyMinutes === 25 && steps.length === 5 && steps.every(x => x.seconds === 300) && names === 'Easy movement 1 of 5 | Easy movement 2 of 5 | Easy movement 3 of 5 | Easy movement 4 of 5 | Easy movement 5 of 5' && sum === 25 * 60 && /timed in 5 steps of at most 5 min/.test(tail) && checked > 0 && long === 0 && mismatch === 0 && plainEasy === 0;
+    return { actual: 'easySteps 26 → ' + a + '; 5 → ' + b + '; 8 → ' + c + '; 3 → ' + d + '. 120 · Full gym · Upper body · Endurance, energy 2: ' + (w.main.easyMinutes || 0) + ' min freed, ' + steps.length + ' steps (' + steps.map(x => x.seconds / 60).join('/') + ' min), names "' + names + '", sum ' + sum / 60 + ' min; tail "…' + tail.slice(-62) + '"; sweep at 60/120: ' + checked + ' reduced builds, ' + long + ' steps over 5 min, ' + mismatch + ' sum mismatches, ' + plainEasy + ' easy steps without a reduction', pass };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {

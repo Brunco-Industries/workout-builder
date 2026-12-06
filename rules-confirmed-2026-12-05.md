@@ -108,3 +108,11 @@ On the team's N-09 (a check-in reduction can leave up to 25 minutes of "easy mov
 | # | Rule, as built | Where it lives | Since | Your verdict |
 |---|---|---|---|---|
 | 37a | When the check-in's reduction frees more minutes than the 3-minute cap, the reduced card offers, beside "Build it unreduced", a third button: "Build the N-minute workout instead", N being the selected time less the freed minutes, rounded down to 5 and never below 15 (no offer if that leaves nothing). At his tap the selected time changes to N and the session is built at N with the rounds as built, not reduced again; the first line says the reduction was taken as a shorter session at his tap, N minutes instead of the time selected (rule §9); the check-in stays on the card and in the record; the card then offers "Build the T-minute workout again", back to the selected time, reduced; Build another keeps the shorter session; the log row's note reads "shorter session instead of the reduction: N of T min; <reason>". He decides; nothing changes without his tap | `engine.js` buildWorkout (shorterTime, shorterFrom); `index.html` renderResult, buildNow, record | 1.1.41 | [PROPOSED] |
+
+## 6 December 2026, later that night: the easy movement in short steps (1.1.42), row 37b [PROPOSED]
+
+Part 2 of the team's N-09 suggestion, at Stephen's word "build both parts". Row 37a and 37b together are row 37; both wait for his verdict.
+
+| # | Rule, as built | Where it lives | Since | Your verdict |
+|---|---|---|---|---|
+| 37b | The easy movement a reduction leaves (the minutes freed, printed at the end of the main block) is timed in steps of at most 5 minutes, split as evenly as possible (26 minutes: 5, 5, 4, 4, 4, 4; 25: five of 5), each named "Easy movement k of n" with the standing wording (walk, cycle easy or stretch), never one long timer; the card's line says how many steps; the minutes still sum to what the reduction freed, so the session's sum holds | `engine.js` easySteps, performSteps, the main block's tail | 1.1.42 | [PROPOSED] |
