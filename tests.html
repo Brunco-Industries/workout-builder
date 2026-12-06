@@ -844,6 +844,18 @@
     const ok = /in progress/.test(t1) && kept1 === before && kept2 === before && /In progress: step \d+ of \d+, 1 set recorded/.test(note) && cleared && rebuilt;
     return { actual: '"' + ex + '" ' + before + '; Build another → "' + t1.slice(0, 60) + '", kept ' + (kept1 === before) + '; Build → kept ' + (kept2 === before) + '; note "' + note.slice(0, 70) + '"; dismiss → ' + (cleared ? 'cleared' : 'NOT cleared') + '; rebuilt ' + rebuilt, pass: ok };
   });
+  await check('S18', 'SCREEN a rest day offered can be logged (1.1.20, the team\'s second review relayed by Stephen): energy 1, Build, then "Log today as skipped: rest day"', 'the rest card carries the button; a skipped entry for today with the note "rest day offered: energy 1; nothing was built", counting nothing; the recorded card shows it', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength');
+    app.doc.querySelector('#energyChips .chip[data-key="1"]').click(); await sleep(150);
+    await app.tap(/^Build the 45/);
+    const head = squash((app.doc.querySelector('#resultArea h3') || {}).textContent || '');
+    const offered = !!app.$('stopLogBtn') && app.$('stopLogBtn').textContent === 'Log today as skipped: rest day';
+    await app.tap('stopLogBtn');
+    const s = app.state(), r = s.log[0] || {}, card = squash(app.$('logArea').innerText), strip = squash(app.$('goalArea').innerText);
+    const ok = /rest day is offered/i.test(head) && offered && s.log.length === 1 && r.status === 'skipped' && r.note === 'rest day offered: energy 1; nothing was built' && r.date === E.todayIn() && r.actual_min === '' && /Skipped does not count/.test(card) && /0 of 3/.test(strip) && !s.pending;
+    return { actual: 'card "' + head + '"; button ' + (offered ? 'offered' : 'ABSENT') + '; entry ' + (r.status || 'none') + ' "' + (r.note || '') + '" on ' + r.date + '; card "' + card.slice(0, 50) + '"; strip "' + strip.slice(0, 30) + '"', pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */

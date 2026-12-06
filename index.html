@@ -467,12 +467,13 @@
     const alts = d.alternatives.map(k => '<button type="button" class="chip" data-focus="' + esc(k) + '">' + esc(E.focusLabel(k)) + '</button>').join('');
     $('resultArea').innerHTML = '<div class="card"><h3>' + (d.action === 'stop' ? 'Stop, and see a professional' : 'A rest day is offered') + '</h3><p>' + esc(d.line) + '</p>' +
       (alts ? '<p class="hint">Or choose a focus the soreness does not touch, then tap Build:</p><div class="chips">' + alts + '</div>' : '') +
-      '<p class="small">Nothing was built or logged.' + (d.action === 'stop' ? ' The log can keep today as a skipped day with the reason, so the record shows it; nothing is logged unless you tap.' : ' If this is pain or an injury, stop and see a professional.') + '</p>' +
-      (d.action === 'stop' ? '<button type="button" class="btn ghost" id="stopLogBtn">Log today as skipped: pain or injury</button>' : '') + '</div>';
+      '<p class="small">Nothing was built or logged.' + (d.action === 'stop' ? '' : ' If this is pain or an injury, stop and see a professional.') + ' The log can keep today as a skipped day with the reason, so the record shows it; nothing is logged unless you tap.</p>' +
+      '<button type="button" class="btn ghost" id="stopLogBtn">' + (d.action === 'stop' ? 'Log today as skipped: pain or injury' : 'Log today as skipped: rest day') + '</button></div>';
     $('resultArea').querySelectorAll('[data-focus]').forEach(b => b.onclick = () => { S.sel.focus = b.getAttribute('data-focus'); changed(); });
-    if ($('stopLogBtn')) $('stopLogBtn').onclick = () => { // 1.1.17 (Stephen's report): the pain answer was never in the record; a skipped entry with the reason puts it there, on his tap
+    if ($('stopLogBtn')) $('stopLogBtn').onclick = () => { // 1.1.17 (Stephen's report): the pain answer was never in the record; a skipped entry with the reason puts it there, on his tap. 1.1.20 (the team's second review, relayed by Stephen): the same for a rest day offered, which left no row at all
       const d0 = today();
-      const row = { id: newId(), date: d0, week_start: E.mondayOf(d0), time_selected_min: S.sel.time, equipment: S.sel.equipment, focus: S.sel.focus, type: S.sel.type, status: 'skipped', actual_min: '', note: 'pain or injury reported; nothing was built' };
+      const note = d.action === 'stop' ? 'pain or injury reported; nothing was built' : 'rest day offered: ' + d.reasons.join(' and ') + '; nothing was built';
+      const row = { id: newId(), date: d0, week_start: E.mondayOf(d0), time_selected_min: S.sel.time, equipment: S.sel.equipment, focus: S.sel.focus, type: S.sel.type, status: 'skipped', actual_min: '', note };
       const errs = E.checkLogRow(row);
       if (errs.length) { toast('Not recorded: ' + errs[0]); return; }
       ST.log.push(row); ST.lastId = row.id; saveState();
