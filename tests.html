@@ -744,6 +744,16 @@
       pass: n > 800 && bad.length === 0 && extOk && [r1, r2, r3, r4].every(x => x === 'refused') && recOk && redOk && swapOk && tcOk && tplOk && tplOk2 };
   });
 
+  await check('U57', 'the pictures survive an update (1.1.35; the team\'s second review, N-10; Stephen, 2026-12-06: "confirm recommendation"): sw.js keeps a picture cache named by the picture set, keeps it at activate, moves an earlier version\'s pictures into it before deleting that cache, leaves an older picture set behind, stores a viewed picture there; index.html stores under the same name', 'PICS = workout-builder-pictures-<set>, the set equal to photos.js EXERCISE_PHOTO_SET; the activate filter keeps CACHE and PICS; movePictures runs before the delete and skips old picture sets; the picture branch stores into PICS; index.html names the same cache', async () => {
+    try {
+      const sw = await (await fetch('sw.js', { cache: 'no-store' })).text(), ix = await (await fetch('index.html', { cache: 'no-store' })).text();
+      const m = /const PICS = 'workout-builder-pictures-([^']+)'/.exec(sw), set = window.EXERCISE_PHOTO_SET;
+      const keeps = /k !== CACHE && k !== PICS/.test(sw), moves = /movePictures\(k\)\.then\(\(\) => caches\.delete\(k\)\)/.test(sw), skipsOld = /name\.startsWith\('workout-builder-pictures-'\) \? Promise\.resolve\(\)/.test(sw), stores = /caches\.open\(PICS\)\.then\(c => c\.put\(req, copy\)\)/.test(sw), page = /'workout-builder-pictures-' \+ \(window\.EXERCISE_PHOTO_SET/.test(ix);
+      const ok = !!m && typeof set === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(set) && m[1] === set && keeps && moves && skipsOld && stores && page;
+      return { actual: 'sw.js PICS set ' + (m ? m[1] : 'none') + ', photos.js set ' + set + '; keeps CACHE and PICS: ' + keeps + '; moves then deletes: ' + moves + '; skips an old set: ' + skipsOld + '; stores viewed pictures in PICS: ' + stores + '; index.html same name: ' + page, pass: ok };
+    } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {

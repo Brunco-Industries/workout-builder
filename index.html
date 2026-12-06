@@ -1081,7 +1081,7 @@
   }
   /* Exercise pictures (0.8.0): bundled with the app, stored on the phone for offline use only when he asks, on the main screen's question or the You screen's
      button (1.1.6, review H-13; until then they were stored quietly after load). The count comes from the cache itself; nothing is assumed. */
-  const PIC_CACHE = TEST ? 'workout-builder-test' : 'workout-builder-' + E.APP_VERSION; // test mode keeps its pictures apart from the app's own cache
+  const PIC_CACHE = TEST ? 'workout-builder-test' : 'workout-builder-pictures-' + (window.EXERCISE_PHOTO_SET || E.APP_VERSION); // 1.1.35 (the team's second review, N-10): the pictures survive an update; the set's stamp comes from photos.js, and sw.js stores under the same name (U57). Test mode keeps its pictures apart.
   const picPath = f => 'img/' + f;
   async function storedPics() {
     try {
@@ -1123,7 +1123,7 @@
   function renderPicsAsk() {
     const el = $('picsAsk'); if (!el) return;
     if (ST.pics !== null || !PHOTOS.size || !('caches' in window)) { el.innerHTML = ''; return; }
-    el.innerHTML = '<div class="card"><h3>Keep the exercise pictures on this phone?</h3><p class="hint">' + PHOTOS.size + ' pictures, about 12 MB, downloaded once over whatever connection the phone has now, so they show without signal. Without them a picture needs signal when it is shown; everything else works offline. You can store them later from the You screen.</p>' +
+    el.innerHTML = '<div class="card"><h3>Keep the exercise pictures on this phone?</h3><p class="hint">' + PHOTOS.size + ' pictures, about 12 MB, downloaded once over whatever connection the phone has now and kept through app updates, so they show without signal. Without them a picture needs signal when it is shown; everything else works offline. You can store them later from the You screen.</p>' +
       '<div><button class="btn small" id="picsYes" type="button">Store now</button> <button class="btn small ghost" id="picsNo" type="button">Not now</button></div></div>';
     $('picsYes').onclick = () => { ST.pics = 'store'; saveState(true); renderPicsAsk(); storePics(false); toast('Storing the pictures; the You screen shows the count.'); };
     $('picsNo').onclick = () => { ST.pics = 'later'; saveState(true); renderPicsAsk(); toast('Not stored. A picture loads with signal when shown; the You screen can store them later.'); };
