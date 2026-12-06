@@ -818,6 +818,24 @@
     const ok = offered && s.log.length === 1 && r.status === 'skipped' && r.note === 'pain or injury reported; nothing was built' && r.date === E.todayIn() && r.actual_min === '' && /Skipped does not count/.test(card) && /0 of 3/.test(strip) && !s.pending;
     return { actual: 'button ' + (offered ? 'offered' : 'ABSENT') + '; entry ' + (r.status || 'none') + ' "' + (r.note || '') + '" on ' + r.date + '; card "' + card.slice(0, 60) + '"; strip "' + strip.slice(0, 30) + '"', pass: ok };
   });
+  await check('S17', 'SCREEN a workout in progress is never dropped (1.1.18, Stephen\'s report): Start, Done set, Back to the built workout, then Build another and Build; then dismiss it', 'Build another and Build refuse with the in-progress line and keep the recorded set; the card names the progress with a dismiss; dismiss clears it and Build works again', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const steps = E.performSteps(app.state().pending.result, lib);
+    await app.tap('Start the workout');
+    let g = 0; while (steps[app.state().pending.perform.i].kind !== 'set' && g++ < 20) await app.tap('pNext');
+    const ex = steps[app.state().pending.perform.i].exercise; await app.tap('pDone');
+    g = 0; while (app.$('pBack') && app.$('pBack').textContent !== 'Back to the built workout' && g++ < 30) await app.tap('pBack');
+    await app.tap('pBack');
+    const before = JSON.stringify(app.state().pending.perform.performed);
+    await app.tap('anotherBtn'); const t1 = app.$('toast').textContent, kept1 = app.state().pending && app.state().pending.perform ? JSON.stringify(app.state().pending.perform.performed) : 'gone';
+    await app.tap(/^Build the 45/); const kept2 = app.state().pending && app.state().pending.perform ? JSON.stringify(app.state().pending.perform.performed) : 'gone';
+    const note = squash((app.doc.querySelector('#resultArea .stale-note') || {}).textContent || '');
+    await app.tap('dismissProgressBtn'); const cleared = !app.state().pending;
+    await app.tap(/^Build the 45/); const rebuilt = !!(app.state().pending && app.state().pending.result && !app.state().pending.perform);
+    const ok = /in progress/.test(t1) && kept1 === before && kept2 === before && /In progress: step \d+ of \d+, 1 set recorded/.test(note) && cleared && rebuilt;
+    return { actual: '"' + ex + '" ' + before + '; Build another → "' + t1.slice(0, 60) + '", kept ' + (kept1 === before) + '; Build → kept ' + (kept2 === before) + '; note "' + note.slice(0, 70) + '"; dismiss → ' + (cleared ? 'cleared' : 'NOT cleared') + '; rebuilt ' + rebuilt, pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */

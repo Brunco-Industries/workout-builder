@@ -509,7 +509,11 @@
     h.textContent = 'Warm-up ' + bm.warmup + ' min · main block ' + bm.main + ' min · cool-down ' + bm.cooldown + ' min, ending with at least ' + bm.minCore + ' min of core.';
   }
   /* Build by rotation, or from a template (story 6): the last session for the focus, then his swaps, adds and drops, through the same checks every time. */
+  /* A workout in progress (1.1.18, Stephen's report): a step reached or a set recorded under Start the workout. Build and Build another never drop it; he resumes it, logs it, or dismisses it. */
+  const inProgress = () => { const p = ST.pending && ST.pending.perform; if (!p) return null; const names = Object.keys(p.performed || {}); const sets = names.reduce((a, k) => a + (p.performed[k].sets || 0), 0); return (p.i > 0 || names.length) ? { step: p.i + 1, sets } : null; };
+  const progressLine = ip => 'A workout is in progress (step ' + ip.step + ', ' + ip.sets + ' set' + (ip.sets === 1 ? '' : 's') + ' recorded). Resume it, log it, or dismiss it first.';
   function buildNow(template) {
+    const ip = inProgress(); if (ip) { toast(progressLine(ip)); renderResult(); return; }
     S.offset = 0; // a fresh build starts the rotation where the day and the log put it; "build another" moves it on from there
     let decision;
     try { decision = E.checkInDecision(S.sel, S.checkIn); } catch (e) { toast('Check-in: ' + e.message); return; }
@@ -546,8 +550,10 @@
     if (!w.check.ok) { el.innerHTML = '<div class="err">This workout does not add up (' + w.check.sum + ' of ' + w.check.total + ' min, core ' + w.check.coreMinutes + ' of ' + w.check.minCore + ') and will not be shown. Change a selection and build again.</div>'; return; }
     const lt = E.lastTrained(ST.log, w.selections.focus, { before: w.date });
     const count = E.weeklyCount(ST.log, today());
-    const stale = S.stale ? '<div class="stale-note">Selections changed. Tap Build to refresh. The workout below is for the previous selections and cannot be logged.</div>' :
-      (S.offered ? '<div class="stale-note">Built on ' + esc(E.longDate(w.date)) + ' and not logged. Log it below, or <button type="button" class="linkbtn" id="dismissBtn">dismiss it</button>.</div>' : '');
+    const ip = inProgress(), nSteps = ip ? E.performSteps(w, LIB).length : 0; // 1.1.18: a workout in progress is named, with its own dismiss
+    const progressNote = ip ? '<div class="stale-note">In progress: step ' + ip.step + ' of ' + nSteps + ', ' + ip.sets + ' set' + (ip.sets === 1 ? '' : 's') + ' recorded. ' + (S.stale ? 'The selections changed, but nothing is built over it: resume it, log it, or ' : 'Resume it, log it, or ') + '<button type="button" class="linkbtn" id="dismissProgressBtn">dismiss it</button>.</div>' : '';
+    const stale = progressNote + (S.stale ? '<div class="stale-note">Selections changed. Tap Build to refresh. The workout below is for the previous selections and cannot be logged.</div>' :
+      (S.offered ? '<div class="stale-note">Built on ' + esc(E.longDate(w.date)) + ' and not logged. Log it below, or <button type="button" class="linkbtn" id="dismissBtn">dismiss it</button>.</div>' : ''));
     // The main block is one or more segments (decision 4): each with its own intro, rows and tail. Older stored builds have no segments list.
     // Each main exercise carries a swap control (decision 5): the next allowed row of the same pattern and load class. It replaces "Also fits".
     const swapBtn = i => (S.stale || !E.swapCandidates(LIB, w, i.name).length) ? '' : ' <button type="button" class="linkbtn swapbtn" data-name="' + esc(i.name) + '" aria-label="Swap ' + esc(i.name) + '">swap</button>'; // only where another row fits (1.1.7, review H-09)
@@ -579,10 +585,12 @@
       '<div class="meta"><div>Last trained ' + esc(w.header.focus) + ': <b>' + (lt ? esc(E.longDate(lt)) : 'no record yet') + '</b></div>' +
       '<div>This week: <b>' + count + (ST.goal !== null ? ' of ' + ST.goal : '') + '</b> workouts' + (ST.goal === null ? ' logged · no goal set yet' : '') + '</div></div></div>';
     if ($('dismissBtn')) $('dismissBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
+    if ($('dismissProgressBtn')) $('dismissProgressBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; S.performed = null; S.stale = false; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
     if ($('picsBtn')) $('picsBtn').onclick = () => { S.pics = !S.pics; renderResult(); };
     if ($('startBtn')) $('startBtn').onclick = startPerform;
     if ($('anotherBtn')) $('anotherBtn').onclick = () => { // decision 19: the rotation moves on by the exercises the build on screen used
       if (S.stale || !S.result) return;
+      const ip = inProgress(); if (ip) { toast(progressLine(ip)); return; } // 1.1.18: never over a workout in progress
       const used = S.result.main.items.length;
       const offset = (S.offset || 0) + used;
       let next;
