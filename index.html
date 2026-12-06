@@ -328,7 +328,7 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const ST = loadState();
-  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null, finisher: 0 }, result: null, stale: false, swapping: false, shortening: false, goalEditing: false, importUndo: null, pics: false, keepFull: false };
+  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null, finisher: 0 }, result: null, stale: false, swapping: false, shortening: false, goalEditing: false, importUndo: null, pics: false, keepFull: false, shorterFrom: null, shorter: null }; // shorterFrom: the one tap that asks for the shorter session; shorter: the time he had selected, kept for Build another (1.1.41)
   if (ST.setup) { // the last set-up comes back; the workout itself does not, so nothing stale can be logged
     S.sel.time = ST.setup.time; S.sel.equipment = ST.setup.equipment; S.sel.focus = ST.setup.focus; S.sel.type = ST.setup.type; S.sel.finisher = ST.setup.focus === 'cardio' ? 0 : (ST.setup.finisher || 0);
     S.sel.machines = S.sel.equipment ? rememberedMachines(S.sel.equipment) : [];
@@ -338,6 +338,7 @@
     try {
       S.sel = { time: ST.pending.sel.time, equipment: ST.pending.sel.equipment, machines: ST.pending.sel.machines.slice(), focus: ST.pending.sel.focus, type: ST.pending.sel.type, finisher: ST.pending.sel.finisher || 0 };
       S.result = (ST.pending.result && ST.pending.result.version === E.APP_VERSION) ? ST.pending.result : E.buildWorkout(LIB, S.sel, ST.log, ST.pending.date, { sessions: ST.sessions }); S.stale = false; S.offered = true;
+      S.shorter = (S.result.checkIn && S.result.checkIn.shorterFrom) || null; // 1.1.41: a shorter session restored after a reload keeps it for Build another
       S.template = S.result.template ? { names: S.result.template.kept.slice(), date: S.result.template.date, rowId: S.result.template.rowId, type: S.result.template.type } : null;
     } catch (e) { ST.pending = null; S.result = null; }
   }
@@ -411,7 +412,7 @@
     list.forEach(([key], i) => { const b = c.children[i]; b.setAttribute('aria-pressed', isOn(key) ? 'true' : 'false'); b.onclick = () => onTap(key); });
   }
   S.allow = { mixed: false, typeChange: false }; // what he accepted for this selection (1.1.11, review H-08): a mixed block or a type change; any change of selection asks again
-  function changed() { if (S.result) S.stale = true; S.swapping = false; S.offset = 0; S.keepFull = false; S.allow = { mixed: false, typeChange: false }; rememberSetup(); renderSelectors(); renderBuild(); renderResult(); renderLog(); }
+  function changed() { if (S.result) S.stale = true; S.swapping = false; S.offset = 0; S.keepFull = false; S.shorter = null; S.allow = { mixed: false, typeChange: false }; rememberSetup(); renderSelectors(); renderBuild(); renderResult(); renderLog(); }
   /* Time: a stepper in 5-minute steps with quick picks. Only values in E.TIMES can be produced; validation is unchanged. */
   function renderTime() {
     const c = $('timeChips');
@@ -555,19 +556,21 @@
   function buildNow(template) {
     const ip = inProgress(); if (ip) { toast(progressLine(ip)); renderResult(); return; }
     S.offset = 0; S.askAnother = false; S.keepFull = false; // a fresh build starts the rotation where the day and the log put it; "build another" moves it on from there; a fresh build applies the check-in's reduction again (1.1.24)
+    const shorterFrom = S.shorterFrom || null; S.shorterFrom = null; // 1.1.41: set by the shorter-session tap just before this build, used once
     let decision;
     try { decision = E.checkInDecision(S.sel, S.checkIn); } catch (e) { toast('Check-in: ' + e.message); return; }
     if (decision.action === 'rest' || decision.action === 'stop') { // §9: no workout is built; he decides, and nothing is logged; pain or injury (1.1.9): stop and see a professional
       S.result = null; S.template = null; S.stale = false; S.offered = false; ST.pending = null; saveState(); renderRestOffer(decision); $('logArea').innerHTML = '';
       const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
     }
-    try { S.result = E.buildWorkout(LIB, S.sel, ST.log, today(), { checkIn: S.checkIn, sessions: ST.sessions, template: template || undefined, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange }); S.stale = false; S.swapping = false; }
+    try { S.result = E.buildWorkout(LIB, S.sel, ST.log, today(), { checkIn: S.checkIn, sessions: ST.sessions, template: template || undefined, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange, shorterFrom: shorterFrom || undefined }); S.stale = false; S.swapping = false; }
     catch (e) {
       S.result = null; S.template = null; ST.pending = null; S.offered = false; saveState(); $('logArea').innerHTML = '';
       if (e && e.fit) renderFit(e, template); else $('resultArea').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
       const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
+    S.shorter = shorterFrom; // 1.1.41: Build another keeps the shorter session
     S.template = S.result.template ? { names: S.result.template.kept.slice(), date: S.result.template.date, rowId: S.result.template.rowId, type: S.result.template.type } : null;
     ST.lastId = null; // a new workout on screen: the previous entry stays recorded, but Undo now belongs to the next one
     ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type, finisher: S.sel.finisher || 0 }, result: S.result }; S.offered = false;
@@ -629,7 +632,7 @@
       '<p class="safety">' + esc(w.safety || E.SAFETY_LINE) + '</p>' + // the standing line opens the card (1.1.16, Stephen's report: at the end it sat a screen below the pinned log bar)
       (anyPics ? '<p class="sub"><button type="button" class="linkbtn" id="picsBtn">' + (S.pics ? 'Hide pictures and descriptions' : 'Show pictures and descriptions') + '</button>' + (S.pics ? ' · generated illustrations of each move with the team\'s description, not reviewed by a professional; never a target' : '') + '</p>' : '') +
       w.notes.map(n => '<div class="subst">' + esc(n) + '</div>').join('') +
-      (!S.stale && w.checkIn && w.checkIn.decision && w.checkIn.decision.action === 'reduce' ? (w.checkIn.kept ? '<p><button type="button" class="btn ghost small" id="reduceBtn">Build it reduced, as the check-in suggests</button></p>' : '<p><button type="button" class="btn ghost small" id="keepFullBtn">Build it unreduced</button> <span class="small">The same exercises with the full rounds. The check-in stays on the card and in the record; you decide (rule §9).</span></p>') : '') + // 1.1.24 (the team's second review, item 8b)
+      (!S.stale && w.checkIn && w.checkIn.decision && w.checkIn.decision.action === 'reduce' ? (w.checkIn.shorterFrom ? '<p><button type="button" class="btn ghost small" id="shorterBackBtn">Build the ' + w.checkIn.shorterFrom + '-minute workout again</button> <span class="small">Back to the time you selected, reduced as the check-in suggests.</span></p>' : w.checkIn.kept ? '<p><button type="button" class="btn ghost small" id="reduceBtn">Build it reduced, as the check-in suggests</button></p>' : '<p><button type="button" class="btn ghost small" id="keepFullBtn">Build it unreduced</button> <span class="small">The same exercises with the full rounds. The check-in stays on the card and in the record; you decide (rule §9).</span></p>' + (w.checkIn.shorterTime ? '<p><button type="button" class="btn ghost small" id="shorterBtn">Build the ' + w.checkIn.shorterTime + '-minute workout instead</button> <span class="small">The reduction frees ' + (w.main.easyMinutes || 0) + ' min as easy movement, more than the 3-minute cap. A shorter session instead, with the rounds as built; the check-in stays on the card and in the record (rule §9; the team\'s N-09, 1.1.41).</span></p>' : '')) : '') + // 1.1.24 (the team's second review, item 8b)
       '<section class="block"><h4>Warm-up <span class="min">' + b.warmup + ' min</span></h4>' + list(w.warmup) + '</section>' +
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
       '<section class="block core"><h4>Core <span class="min">' + b.core + ' min</span></h4>' + list(w.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.core.tail) + '</p></section>' + // 1.1.31 (Stephen, 2026-12-06): the core block after the main block
@@ -643,6 +646,8 @@
     if ($('picsBtn')) $('picsBtn').onclick = () => { S.pics = !S.pics; renderResult(); };
     if ($('keepFullBtn')) $('keepFullBtn').onclick = () => rebuildKeep(true);
     if ($('reduceBtn')) $('reduceBtn').onclick = () => rebuildKeep(false);
+    if ($('shorterBtn')) $('shorterBtn').onclick = () => { const from = S.sel.time, k = Object.assign({}, S.allow); S.sel.time = w.checkIn.shorterTime; changed(); S.allow = k; S.shorterFrom = from; buildNow(S.template || undefined); }; // 1.1.41 (the team's N-09, part 1): the shorter session at his tap, the selected time changed with it
+    if ($('shorterBackBtn')) $('shorterBackBtn').onclick = () => { const k = Object.assign({}, S.allow); S.sel.time = w.checkIn.shorterFrom; changed(); S.allow = k; buildNow(S.template || undefined); }; // back to the time he had selected, reduced as the check-in suggests
     if ($('startBtn')) $('startBtn').onclick = startPerform;
     if ($('anotherBtn')) $('anotherBtn').onclick = () => { // 1.1.21 (the team's second review, relayed by Stephen): Build another asks first, because the workout on screen is unlogged and a replaced one can no longer be logged (decision 19)
       if (S.stale || !S.result) return;
@@ -657,7 +662,7 @@
       const used = S.result.main.items.length;
       const offset = (S.offset || 0) + used;
       let next;
-      try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: offset, checkIn: S.checkIn, sessions: ST.sessions, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange, keepFull: S.keepFull }); }
+      try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: offset, checkIn: S.checkIn, sessions: ST.sessions, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange, keepFull: S.keepFull, shorterFrom: S.shorter || undefined }); }
       catch (e) { if (e && e.fit) { S.result = null; S.template = null; ST.pending = null; S.offered = false; saveState(); renderFit(e, null); renderLog(); return; } toast('Could not build another: ' + e.message); return; }
       S.offset = offset; S.result = next; S.stale = false; S.swapping = false; ST.lastId = null;
       ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type, finisher: S.sel.finisher || 0 }, result: S.result }; S.offered = false;
@@ -874,7 +879,7 @@
     const row = {
       id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: w.selections.time, equipment: w.selections.equipment,
       focus: swapped ? swapped.focus : w.selections.focus, type: swapped ? swapped.type : (w.header.typeChanged ? w.main.types[0] : w.selections.type), // a type change he accepted at build time (1.1.11) is recorded as trained, the selection in the note
-      status, actual_min: minutes === undefined ? '' : minutes, note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.header.addedEndurance ? 'built with endurance rows added' : '', painNames.length ? 'pain reported: ' + painNames.join(', ') : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
+      status, actual_min: minutes === undefined ? '' : minutes, note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.header.addedEndurance ? 'built with endurance rows added' : '', painNames.length ? 'pain reported: ' + painNames.join(', ') : '', w.checkIn && w.checkIn.shorterFrom ? 'shorter session instead of the reduction: ' + w.selections.time + ' of ' + w.checkIn.shorterFrom + ' min; ' + w.checkIn.decision.reasons.join(' and ') : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
     };
     const errs = E.checkLogRow(row); // the format and the status rules, the same as an import (1.1.3)
     if (errs.length) { toast('Not recorded: ' + errs[0]); return errs; }

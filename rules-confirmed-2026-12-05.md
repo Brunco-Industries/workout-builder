@@ -100,3 +100,11 @@ Asked whether a shortened entry must carry its minutes, Stephen answered **"yes"
 ## 6 December 2026, later that night: row 36 confirmed (1.1.40)
 
 Row 36 (the pain report's details, above) was explained again in plainer words at Stephen's request, and he answered **"good as it stands now"**: row 36 is confirmed as written, so every rule in this record is confirmed again. 1.1.40 makes the comments in `engine.js` say so; nothing else changed. The same answer, "good as it stands now", on the team's proposed addition A-5 (list each exercise's rounds before and after under the check-in line) means it stays as it is, not built. The 15-minute floor's starting date for the shortened rule (1.1.39) he accepted: "ok".
+
+## 6 December 2026, later that night: a shorter session instead of the easy movement (1.1.41), row 37a [PROPOSED]
+
+On the team's N-09 (a check-in reduction can leave up to 25 minutes of "easy movement" on one timer, outside the 3-minute cap) Stephen asked for a suggestion, read it, and answered **"build both parts"**. Part 1 is 1.1.41; the team's details are row 37a below, [PROPOSED] until his verdict. Part 2, the easy movement in timed steps of at most 5 minutes, follows as 1.1.42 (row 37b).
+
+| # | Rule, as built | Where it lives | Since | Your verdict |
+|---|---|---|---|---|
+| 37a | When the check-in's reduction frees more minutes than the 3-minute cap, the reduced card offers, beside "Build it unreduced", a third button: "Build the N-minute workout instead", N being the selected time less the freed minutes, rounded down to 5 and never below 15 (no offer if that leaves nothing). At his tap the selected time changes to N and the session is built at N with the rounds as built, not reduced again; the first line says the reduction was taken as a shorter session at his tap, N minutes instead of the time selected (rule §9); the check-in stays on the card and in the record; the card then offers "Build the T-minute workout again", back to the selected time, reduced; Build another keeps the shorter session; the log row's note reads "shorter session instead of the reduction: N of T min; <reason>". He decides; nothing changes without his tap | `engine.js` buildWorkout (shorterTime, shorterFrom); `index.html` renderResult, buildNow, record | 1.1.41 | [PROPOSED] |

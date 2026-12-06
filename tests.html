@@ -786,6 +786,23 @@
     return { actual: 'feels ' + keys + '; row feel "' + r.feel + '", valid ' + ok1 + ', "ouch" errors ' + bad + '; text "' + E.performedText(r) + '"; last time "' + (lt ? lt.text : 'none') + '"; line: ' + line.slice(0, 80) + '…', pass };
   });
 
+  await check('U59', 'a shorter session instead of the easy movement (1.1.41; the team\'s N-09 suggestion, part 1; Stephen, 2026-12-06: "build both parts"; the team\'s details [PROPOSED] row 37): when the reduction frees more than the 3-minute cap, the build carries the shorter time (the selected time less the freed minutes, rounded down to 5, never below 15); built at that time with shorterFrom, the same check-in reduces nothing again, the line says so and the audit is clean; over every default selection at 30, 60 and 120 with energy 2, every reduced build that frees more than 3 minutes carries the right shorter time, and that shorter build has no easy movement or is refused as a fit', 'offered on 120 · Full gym · Upper body · Endurance with energy 2; the shorter build has no easy minutes, kept false, shorterFrom 120, a line naming the shorter session and §9; 0 wrong offers and 0 other errors over the sweep', () => {
+    const s = sel(120, 'full-gym', 'upper', 'endurance'), red = E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 2 } });
+    const N = red.checkIn.shorterTime, expected = Math.floor((120 - red.main.easyMinutes) / 5) * 5;
+    const sh = E.buildWorkout(lib, Object.assign({}, s, { time: N }), [], TODAY, { checkIn: { energy: 2 }, shorterFrom: 120 }), v = E.audit(sh, lib);
+    let offers = 0, wrong = 0, built = 0, refused = 0, other = 0, withEasy = 0;
+    E.EQUIPMENT.forEach(eq => E.FOCUS.forEach(f => E.TYPES.forEach(t => [30, 60, 120].forEach(time => {
+      let w; try { w = E.buildWorkout(lib, sel(time, eq.key, f.key, t.key), [], TODAY, { checkIn: { energy: 2 } }); } catch (e) { return; }
+      if (!w.checkIn || w.checkIn.decision.action !== 'reduce') return;
+      const freed = w.main.easyMinutes || 0, st = w.checkIn.shorterTime;
+      if (freed > 3) { offers++; const want = Math.floor((time - freed) / 5) * 5; if (want >= 15 ? st !== want : st !== null) wrong++;
+        if (st) { try { const x = E.buildWorkout(lib, sel(st, eq.key, f.key, t.key), [], TODAY, { checkIn: { energy: 2 }, shorterFrom: time }); built++; if (x.main.easyMinutes) withEasy++; } catch (e) { if (e && e.fit) refused++; else other++; } } }
+      else if (st !== null) wrong++;
+    }))));
+    const pass = red.main.easyMinutes > 3 && N === expected && N >= 15 && !sh.main.easyMinutes && sh.checkIn.kept === false && sh.checkIn.shorterFrom === 120 && /shorter session at your tap/.test(sh.notes[0]) && /\(rule §9/.test(sh.notes[0]) && sh.header.total === N && v.length === 0 && offers > 0 && wrong === 0 && other === 0 && withEasy === 0;
+    return { actual: '120 · Full gym · Upper body · Endurance, energy 2: ' + red.main.easyMinutes + ' min freed, offer ' + N + ' (expected ' + expected + '); the ' + N + '-minute build: easy minutes ' + (sh.main.easyMinutes || 0) + ', kept ' + sh.checkIn.kept + ', from ' + sh.checkIn.shorterFrom + ', line "' + (sh.notes[0] || '').slice(0, 100) + '…", audit ' + (v.length ? v.join('; ') : 'clean') + '; sweep at 30/60/120: ' + offers + ' offers, ' + wrong + ' wrong, ' + built + ' shorter builds (' + withEasy + ' with easy movement), ' + refused + ' refused as a fit, ' + other + ' other errors', pass };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
@@ -1289,6 +1306,22 @@
     const r = app.state().log[0] || {};
     const ok = none && /carries the minutes/.test(err) && r.status === 'shortened' && r.actual_min === 20 && r.time_selected_min === 45 && r.note === 'logged without a build';
     return { actual: 'no minutes → ' + (none ? 'nothing recorded' : 'RECORDED') + ', "' + err.slice(0, 80) + '"; with 20 → ' + (r.status || 'nothing') + ' ' + JSON.stringify(r.actual_min) + ' of ' + r.time_selected_min + ', note "' + (r.note || '') + '"', pass: ok };
+  });
+  await check('S29', 'SCREEN a shorter session instead of the easy movement (1.1.41, the team\'s N-09 part 1): 120 · Full gym · Upper body · Endurance, energy 2, Build; tap "Build the N-minute workout instead"; then "Build the 120-minute workout again"; then the shorter one again, and Done', 'the reduced card offers the shorter time beside "Build it unreduced"; the shorter build shows that time in its title, no easy movement, the line naming the shorter session, a button back to 120 and no unreduced button; back at 120 the offer is there again; the logged row has the shorter time and a note naming both times and the reason', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(120, 'full-gym', 'upper', 'endurance');
+    app.doc.querySelector('#energyChips .chip[data-key="2"]').click(); await sleep(150);
+    await app.tap(/^Build the 120/);
+    const red = app.state().pending.result, N = red.checkIn.shorterTime, btn = app.$('shorterBtn'), label = btn ? btn.textContent.trim() : '(none)', hadKeep = !!app.$('keepFullBtn');
+    await app.tap('shorterBtn');
+    const sh = app.state().pending.result, card = squash(app.$('resultArea').innerText), title = squash((app.doc.querySelector('.result .title') || {}).textContent || ''), hadBack = !!app.$('shorterBackBtn'), noKeep = !app.$('keepFullBtn');
+    const ok1 = !!sh && sh.header.total === N && app.state().pending.sel.time === N && !sh.main.easyMinutes && /shorter session at your tap/.test((sh.notes || [])[0] || '') && !/Easy movement/.test(card) && hadBack && noKeep;
+    await app.tap('shorterBackBtn');
+    const back = app.state().pending.result, ok2 = !!back && back.header.total === 120 && (back.main.easyMinutes || 0) > 3 && !!app.$('shorterBtn');
+    await app.tap('shorterBtn'); await app.tap('Done');
+    const s = app.state(), r = s.log[0] || {};
+    const ok3 = r.time_selected_min === N && (r.note || '').indexOf('shorter session instead of the reduction: ' + N + ' of 120 min; energy 2') >= 0;
+    return { actual: 'offer "' + label + '" beside Build it unreduced: ' + hadKeep + '; shorter build: title "' + title + '", easy minutes ' + (sh ? sh.main.easyMinutes || 0 : '-') + ', back button ' + hadBack + ', unreduced button absent ' + noKeep + '; back to 120 with the offer again: ' + ok2 + '; logged ' + r.time_selected_min + ' min, note "' + (r.note || '') + '"', pass: label === 'Build the ' + N + '-minute workout instead' && hadKeep && ok1 && ok2 && ok3 };
   });
   closeApp();
 
