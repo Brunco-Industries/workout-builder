@@ -178,7 +178,7 @@
     return { actual: w.main.items[0].name + ' → (offset ' + n + ') ' + w2.main.items[0].name + '; blocks ' + (sameBlocks ? 'same' : 'DIFFER') + '; violations: ' + (v.join('; ') || 'none') + '; offset 0 ' + (w0.text === w.text ? 'identical' : 'DIFFERS') + '; offset −3 ' + (wb.text === w.text ? 'identical' : 'DIFFERS') + '; startOffset recorded ' + w2.startOffset,
       pass: w2.main.items[0].name !== w.main.items[0].name && sameBlocks && v.length === 0 && w0.text === w.text && wb.text === w.text && w2.startOffset === n };
   });
-  await check('U23', 'C7 check-in (§9): refused values; unanswered adapts nothing and says so; energy 2 or moderate soreness in a trained area takes one round off every pair and circuit, the freed minutes as easy movement, sum exact; soreness outside the focus adapts nothing; energy 1 or severe soreness offers rest and builds nothing; alternatives leave out the sore focuses', 'refusals 1/1/1; "No check-in; nothing adapted."; reduce: per-pair drop ok, easy = freed, audit clean, first line says why; outside: nothing adapted; circuit −1 round; rest throws; alternatives exclude lower and total, include upper', () => {
+  await check('U23', 'C7 check-in (§9): refused values; unanswered adapts nothing and says so; energy 2 or moderate soreness in a trained area takes one round off every pair and circuit, the freed minutes as easy movement, sum exact; soreness outside the focus adapts nothing; energy 1 or severe soreness offers rest and builds nothing; alternatives leave out the sore focuses', 'refusals 1/1/1; "No check-in; nothing adapted (rule §9)."; reduce: per-pair drop ok, easy = freed, audit clean, first line says why; outside: nothing adapted; circuit −1 round; rest throws; alternatives exclude lower and total, include upper', () => {
     const bad = [E.validateCheckIn({ energy: 0 }).length, E.validateCheckIn({ energy: '3' }).length, E.validateCheckIn({ soreness: { upper: 'bad' } }).length];
     const s = sel(60, 'full-gym', 'lower', 'strength');
     const none = E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: null, soreness: {} } });
@@ -192,7 +192,7 @@
     let restThrew = false; try { E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 1 } }); } catch (e) { restThrew = e instanceof RangeError; }
     const d = E.checkInDecision(s, { soreness: { lower: 'severe' } });
     return { actual: 'refusals ' + bad.join('/') + '; unanswered "' + none.notes[0] + '"; reduce "' + red.notes[0] + '", rounds ' + seg0.rounds + ' → ' + segR.rounds + ', per-pair drop ' + (perPairDrop ? 'ok' : 'WRONG') + ', easy ' + red.main.easyMinutes + ', tail "' + red.main.tail + '", sum ' + red.check.sum + ' of ' + red.check.total + ', violations: ' + (v.join('; ') || 'none') + '; outside "' + outside.notes[0] + '", easy ' + (outside.main.easyMinutes || 0) + '; circuit ' + circBase.main.segments[0].rounds + ' → ' + circ.main.segments[0].rounds + ' rounds, easy ' + circ.main.easyMinutes + '; rest ' + (restThrew ? 'throws' : 'NO THROW') + '; alternatives ' + d.alternatives.join(',') + '; "' + d.line + '"',
-      pass: bad.every(n => n === 1) && none.notes[0] === 'No check-in; nothing adapted.' && /^Energy 2: one round fewer/.test(red.notes[0]) && perPairDrop && red.main.easyMinutes === (seg0.rounds - segR.rounds) * seg0.roundMinutes && /Easy movement/.test(red.main.tail) && red.check.sum === red.check.total && v.length === 0 && /nothing adapted/.test(outside.notes[0]) && !outside.main.easyMinutes && circ.main.segments[0].rounds === circBase.main.segments[0].rounds - 1 && restThrew && d.action === 'rest' && !d.alternatives.includes('lower') && !d.alternatives.includes('total') && d.alternatives.includes('upper') };
+      pass: bad.every(n => n === 1) && none.notes[0] === 'No check-in; nothing adapted (rule §9).' && /^Energy 2: one round fewer/.test(red.notes[0]) && perPairDrop && red.main.easyMinutes === (seg0.rounds - segR.rounds) * seg0.roundMinutes && /Easy movement/.test(red.main.tail) && red.check.sum === red.check.total && v.length === 0 && /nothing adapted/.test(outside.notes[0]) && !outside.main.easyMinutes && circ.main.segments[0].rounds === circBase.main.segments[0].rounds - 1 && restThrew && d.action === 'rest' && !d.alternatives.includes('lower') && !d.alternatives.includes('total') && d.alternatives.includes('upper') };
   });
   await check('U24', 'D2 session record: validation refuses bad rows; serialize → parse round trip; sessionRowsFromWorkout writes one row per main exercise with the prescription, blanks for what was not entered, the check-in answers and the rotation start', 'rows = main items, all valid; refusals ≥ 1 each; round trip equal; "3 × 10 reps at 20 kg · Right"; "skipped"; blank sets stay blank; energy 3, lower:moderate; rotation_start = the build\'s', () => {
     const w = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY, { checkIn: { energy: 3, soreness: { lower: 'moderate' } } });
@@ -521,6 +521,26 @@
     }))));
     return { actual: 'Total body: ' + names.join(' | ') + ' (' + pats(mon) + ' patterns, deadlifts ' + dead + ', thrusters ' + thr + '); Lower body: ' + low.main.items.map(i => i.pattern).join('/') + ' (' + pats(low) + '); ' + build + ' build, ' + refused + ' refused, ' + viol + ' violations; avoidable repeats ' + avoidable.length + (avoidable.length ? ' (' + avoidable.join(', ') + ')' : ''),
       pass: pats(mon) === 4 && dead === 1 && thr === 1 && pats(low) === 4 && build === 1088 && refused === 562 && viol === 0 && avoidable.length === 2 && avoidable.every(a => /full-gym total power$/.test(a)) };
+  });
+
+  await check('U47', 'every adaptation line names the rule it applies (1.1.23, the team\'s second review of 1.1.12, item 8a, relayed by Stephen and confirmed with the recommendation on 2026-12-05): over the 1,650 default selections dated 5 December, as asked, with the type change and the mix accepted, and with energy 2, every note on every build and every fit card message carries "(rule §N …)"; so does every check-in line and the notes of a template build with a row left out and a row not used', 'notes > 0, none without a rule; fit messages > 0, none without; 8 check-in lines, none without; template notes, none without', () => {
+    const D = '2026-12-05', RULE = /\((?:rule|Rule) §\d+[^)]*\)/;
+    let notes = 0, fits = 0; const bad = [], badFit = [];
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
+      const s = sel(t, e.key, f.key, ty.key);
+      [{}, { allowMixed: true, allowTypeChange: true }, { checkIn: { energy: 2 } }].forEach(o => {
+        try { const w = E.buildWorkout(lib, s, [], D, o); w.notes.forEach(n => { notes++; if (!RULE.test(n)) bad.push(n); }); }
+        catch (err) { if (!(err instanceof E.FitError)) return; fits++; if (!RULE.test(err.message)) badFit.push(err.message); }
+      });
+    }))));
+    const low = sel(60, 'full-gym', 'lower', 'strength');
+    const lines = [{}, { energy: 3 }, { energy: 2 }, { energy: 1 }, { soreness: { lower: 'moderate' } }, { soreness: { upper: 'severe' } }, { soreness: { lower: 'severe' } }, { pain: 'yes' }].map(c => E.checkInDecision(low, c).line);
+    const badLines = lines.filter(l => !RULE.test(l));
+    const names = ['Barbell back squat', 'Dumbbell Romanian deadlift', 'Dumbbell goblet squat', 'Dumbbell reverse lunge', 'Dumbbell Bulgarian split squat', 'Dumbbell sumo squat']; // six names, one left out under Dumbbells only: five kept, one not used
+    const tplNotes = E.buildWorkout(lib, sel(45, 'dumbbells-only', 'lower', 'strength'), [], D, { template: { names, date: '2026-12-01', rowId: 'x', type: 'strength' } }).notes;
+    const badTpl = tplNotes.filter(n => !RULE.test(n)), leftOut = tplNotes.some(n => /Left out: Barbell back squat/.test(n)), notUsed = tplNotes.some(n => /^Not used: /.test(n));
+    return { actual: notes + ' notes, ' + bad.length + ' without a rule' + (bad.length ? ' (e.g. "' + bad[0].slice(0, 120) + '")' : '') + '; ' + fits + ' fit messages, ' + badFit.length + ' without; ' + lines.length + ' check-in lines, ' + badLines.length + ' without' + (badLines.length ? ' ("' + badLines[0] + '")' : '') + '; template: ' + tplNotes.length + ' notes, ' + badTpl.length + ' without, left out ' + (leftOut ? 'named' : 'NOT named') + ', not used ' + (notUsed ? 'named' : 'NOT named'),
+      pass: notes > 0 && bad.length === 0 && fits > 0 && badFit.length === 0 && lines.length === 8 && badLines.length === 0 && tplNotes.length > 0 && badTpl.length === 0 && leftOut && notUsed };
   });
 
   /* ---- exhaustive sweeps ---- */

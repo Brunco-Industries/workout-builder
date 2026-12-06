@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.22'; // 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.23'; // 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -441,17 +441,17 @@
       const head = selectionText(sel) + (base.length ? ' has only one exercise in the library.' : ' has no exercise in the library.');
       if (sel.focus === 'total') {
         const added = addRows(pool, upperLowerRows(library, sel, sel.type));
-        if (added.length) notes.push(head + ' Using upper- and lower-body ' + sel.type + ' exercises.');
+        if (added.length) notes.push(head + ' Using upper- and lower-body ' + sel.type + ' exercises (rule §4, nearest-valid step 1).');
       }
       if (pool.length < min) {
         const hadBase = pool.length > 0;
         const added = addRows(pool, poolFor(library, sel, sel.focus, 'endurance'));
         if (added.length) {
-          if (!hadBase) { deliveredType = 'endurance'; notes.push(head + ' This is ' + focusLabel(sel.focus) + ' · Endurance.'); }
-          else { addedEndurance = true; notes.push(head + ' Added ' + focusShort(sel.focus) + ' endurance work.'); }
+          if (!hadBase) { deliveredType = 'endurance'; notes.push(head + ' This is ' + focusLabel(sel.focus) + ' · Endurance, at your tap (rule §4, nearest-valid steps 2 and 4).'); }
+          else { addedEndurance = true; notes.push(head + ' Added ' + focusShort(sel.focus) + ' endurance work, at your tap (rule §4, nearest-valid steps 2 and 4).'); }
         }
       }
-      if (pool.length < min) notes.push(head + ' Nothing in the library fits; choose other equipment or another focus.');
+      if (pool.length < min) notes.push(head + ' Nothing in the library fits; choose other equipment or another focus (rule §4).');
     }
     return { base, pool, notes, deliveredType, addedEndurance };
   }
@@ -462,7 +462,7 @@
     if (pool.length >= needed || ctx.sel.focus !== 'total') return pool;
     const before = pool.length;
     const added = addRows(pool, upperLowerRows(ctx.library, ctx.sel, sessionType).filter(r => !(ctx.usedMain && ctx.usedMain.has(r.name))));
-    if (added.length) ctx.notes.push('Only ' + before + ' exercises fit ' + selectionText(ctx.sel) + '; added upper- and lower-body ' + sessionType + ' work to fill the block.');
+    if (added.length) ctx.notes.push('Only ' + before + ' exercises fit ' + selectionText(ctx.sel) + '; added upper- and lower-body ' + sessionType + ' work to fill the block (rule §4, nearest-valid step 1).');
     return pool;
   }
 
@@ -631,14 +631,14 @@
     const why = reasons.join(' and ').replace(/^./, ch => ch.toUpperCase());
     const alternatives = (action === 'rest' && energy !== 1) ? FOCUS.map(f => f.key).filter(k => k !== sel.focus && !(FOCUS_AREAS[k] || []).some(a => sore[a] === 'severe')) : [];
     let line;
-    if (!answered) line = 'No check-in; nothing adapted.';
-    else if (action === 'stop') line = 'Pain or injury reported: nothing is built. Stop, and see a professional; the app never diagnoses.';
+    if (!answered) line = 'No check-in; nothing adapted (rule §9).';
+    else if (action === 'stop') line = 'Pain or injury reported: nothing is built. Stop, and see a professional; the app never diagnoses (rule §9, pain or injury).';
     else if (action === 'none') { // soreness the focus does not train is named, not waved away (1.1.8, review H-03); the warm-up and cool-down moves are his to leave out
       const outside = AREAS.filter(a => sore[a.key] && sore[a.key] !== 'none').map(a => sore[a.key] + ' ' + label(a.key));
-      line = 'Check-in: ' + (energy !== null ? 'energy ' + energy : 'energy not given') + ', ' + (outside.length ? outside.join(' and ') + ' soreness, outside what ' + focusLabel(sel.focus) + ' trains; nothing adapted. Leave out any warm-up or cool-down move that hurts.' : 'no soreness reported; nothing adapted.');
+      line = 'Check-in: ' + (energy !== null ? 'energy ' + energy : 'energy not given') + ', ' + (outside.length ? outside.join(' and ') + ' soreness, outside what ' + focusLabel(sel.focus) + ' trains; nothing adapted. Leave out any warm-up or cool-down move that hurts (rule §9).' : 'no soreness reported; nothing adapted (rule §9).');
     }
-    else if (action === 'reduce') line = why + ': one round fewer on every pair and circuit; the minutes freed are easy movement.';
-    else line = why + ': a rest day is offered' + (alternatives.length ? ', or ' + alternatives.map(focusLabel).join(' or ') + ', which the soreness does not touch' : '') + '. You decide; nothing is logged.';
+    else if (action === 'reduce') line = why + ': one round fewer on every pair and circuit; the minutes freed are easy movement (rule §9, reduce).';
+    else line = why + ': a rest day is offered' + (alternatives.length ? ', or ' + alternatives.map(focusLabel).join(' or ') + ', which the soreness does not touch' : '') + '. You decide; nothing is logged (rule §9, offer rest).';
     return { action, reasons, line, alternatives, answered, energy, pain, soreness: sore };
   }
   /* Reduce: one round fewer on every pair (never below MIN_PAIR_ROUNDS) and on every circuit (never below its minimum). Returns the minutes freed. */
@@ -712,14 +712,14 @@
     if (single) {
       items.push(withSets(item('1', single, rampText(single) + prescribe(single, type, R, rest)), R));
       roundsPerPair = [R];
-      ctx.notes.push(maxPairs < 1 ? (minR > 1 ? 'One ' + typeLabel(type).toLowerCase() + ' exercise is left for this part of the block: straight sets instead of pairs.' : 'Only one exercise fits this selection: straight sets instead of pairs.')
-        : 'No two of the exercises that fit this selection may share a pair (two barbell lifts, or two whole-body lifts): straight sets instead of pairs.');
+      ctx.notes.push(maxPairs < 1 ? (minR > 1 ? 'One ' + typeLabel(type).toLowerCase() + ' exercise is left for this part of the block: straight sets instead of pairs (rule §8, the fill).' : 'Only one exercise fits this selection: straight sets instead of pairs (rule §8, pairing).')
+        : 'No two of the exercises that fit this selection may share a pair (two barbell lifts, or two whole-body lifts): straight sets instead of pairs (rule §8, pairing exclusions).');
     } else {
       const P = pairs.length;
       const base = Math.floor(R / P), extra = R % P;
       pairs.forEach((pr, p) => {
         const rounds = base + (p < extra ? 1 : 0), L = String.fromCharCode(65 + p);
-        if (pr.samePattern) ctx.notes.push('Pair ' + L + ': both exercises are ' + pr.a1.pattern + ' movements; no other pattern fits this selection.');
+        if (pr.samePattern) ctx.notes.push('Pair ' + L + ': both exercises are ' + pr.a1.pattern + ' movements; no other pattern fits this selection (rule §8, pairing).');
         items.push(withSets(item(L + '1', pr.a1, rampText(pr.a1) + prescribe(pr.a1, type, rounds, rest)), rounds),
           withSets(item(L + '2', pr.a2, rampText(pr.a2) + prescribe(pr.a2, type, rounds, rest)), rounds));
         roundsPerPair.push(rounds);
@@ -823,7 +823,7 @@
       if (usedNames.has(row.name)) repeated = true;
       items.push(item('', row, c.stationSeconds + ' s' + (row.perSide ? ', switch sides halfway' : ''), 1));
     }
-    if (repeated) ctx.notes.push('The cool-down core repeats moves from the main block: the core pool for this equipment is used up.');
+    if (repeated) ctx.notes.push('The cool-down core repeats moves from the main block: the core pool for this equipment is used up (rule §3, the core finish).');
     return { minutes: items.length, items, tail: c.changeSeconds + ' s between core moves' };
   }
   function stretchBlock(ctx, minutes, usedNames) {
@@ -885,7 +885,7 @@
     const m = composeMain(segments, main);
     if (m.types.length > 1) {
       const firstRows = segments.filter(s => s.type === m.types[0]).reduce((a, s) => a + s.items.length, 0);
-      ctx.notes.push(typeLabel(m.types[0]) + ' rows for ' + focusLabel(ctx.sel.focus) + ' ran out after ' + firstRows + ' exercises; the block continues as ' + m.types.slice(1).map(typeLabel).join(', then ') + '.');
+      ctx.notes.push(typeLabel(m.types[0]) + ' rows for ' + focusLabel(ctx.sel.focus) + ' ran out after ' + firstRows + ' exercises; the block continues as ' + m.types.slice(1).map(typeLabel).join(', then ') + ', at your tap (rule §8, the fill).');
     }
     return m;
   }
@@ -914,7 +914,7 @@
     /* The type as asked (1.1.11, review H-08): a nearest-valid step that changes the type, or adds endurance rows to it, is offered, not applied; he accepts it with a tap (opts.allowTypeChange). */
     if ((type !== sel.type || ae.addedEndurance) && !(opts && opts.allowTypeChange)) {
       const change = type !== sel.type ? focusLabel(sel.focus) + ' · ' + typeLabel(type) : focusLabel(sel.focus) + ' · ' + typeLabel(sel.type) + ' with ' + focusShort(sel.focus) + ' endurance rows added';
-      throw new FitError(selectionText(sel) + (ae.base.length ? ' has only one exercise in the library.' : ' has no exercise in the library.') + ' The app can build ' + change + ' instead. Nothing is changed without your tap.',
+      throw new FitError(selectionText(sel) + (ae.base.length ? ' has only one exercise in the library.' : ' has no exercise in the library.') + ' The app can build ' + change + ' instead. Nothing is changed without your tap (rule §4, nearest-valid steps 2 and 4).',
         { kind: 'type', time: sel.time, chosenType: sel.type, deliveredType: type, addedEndurance: !!ae.addedEndurance, offerLabel: 'Build ' + change, template: !!(opts && opts.template) });
     }
     /* A template (story 6): its exercises, in order, as the first pool; the rotation is off; what the equipment or the type refuses is left out and named. */
@@ -934,7 +934,7 @@
       if (!kept.length) throw new RangeError('Nothing from that session fits these choices' + (left.length ? ': ' + left.join(', ') : '') + '. Change the equipment or type, or build by rotation.');
       firstPool = kept;
       tplInfo = { rowId: tpl.rowId || null, date: tpl.date || null, type: tpl.type || type, names: tpl.names.slice(), kept: kept.map(r => r.name), left };
-      tplNotes.push('Template: your ' + focusLabel(sel.focus) + ' · ' + typeLabel(tplInfo.type) + ' session' + (tpl.date ? ' of ' + longDate(tpl.date) : '') + ' (' + kept.length + ' exercise' + (kept.length === 1 ? '' : 's') + '); the rotation is off. Swap, add or drop below.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : ''));
+      tplNotes.push('Template: your ' + focusLabel(sel.focus) + ' · ' + typeLabel(tplInfo.type) + ' session' + (tpl.date ? ' of ' + longDate(tpl.date) : '') + ' (' + kept.length + ' exercise' + (kept.length === 1 ? '' : 's') + '); the rotation is off (rule §10, the template). Swap, add or drop below.' + (left.length ? ' Left out: ' + left.join(', ') + '; rule §4 (the equipment) and §5 (the type).' : ''));
     }
     const ctx = { library, sel, notes: ae.notes.slice().concat(tplNotes), start: tpl ? 0 : rotationStart(log, opts && opts.sessions, sel.focus, today) + startOffset, usedMain: new Set(), usedPatterns: new Set(), mainMinutes: b.main, template: !!tpl, allowMixed: !!(opts && opts.allowMixed) };
     let main;
@@ -950,13 +950,13 @@
           try { const m = buildWorkout(library, sel, log, today, Object.assign({}, mixedOpts, { noFit: true })); f.mixedType = m.header.type; f.offerLabel = 'Build as ' + m.header.type; }
           catch (e2) { f.mixedNearest = nearestFit(library, sel, log, today, mixedOpts); if (f.mixedNearest) { try { f.mixedNearestType = buildWorkout(library, Object.assign({}, sel, { time: f.mixedNearest }), log, today, Object.assign({}, mixedOpts, { noFit: true })).header.type; } catch (e3) { f.mixedNearest = null; } } }
         }
-        e.message = typeLabel(type) + ' rows for ' + focusLabel(sel.focus) + ' under ' + equipLabel(sel.equipment) + ' run out after ' + f.rows + ' exercise' + (f.rows === 1 ? '' : 's') + ': ' + f.workMinutes + ' min of the ' + b.main + '-min main block, ' + f.left + ' min unfilled. Nothing is changed without your tap.';
+        e.message = typeLabel(type) + ' rows for ' + focusLabel(sel.focus) + ' under ' + equipLabel(sel.equipment) + ' run out after ' + f.rows + ' exercise' + (f.rows === 1 ? '' : 's') + ': ' + f.workMinutes + ' min of the ' + b.main + '-min main block, ' + f.left + ' min unfilled. Nothing is changed without your tap (rule §8, the fill and the 3-minute cap).';
       }
       throw e;
     }
     if (tpl && sel.focus !== 'cardio') {
       const unused = tplKept.filter(r => !ctx.usedMain.has(r.name)).map(r => r.name);
-      if (unused.length) ctx.notes.push('Not used: ' + unused.join(', ') + ' (pairs take an even count, and the time allows ' + Math.floor(b.main / (TIMING[type] || TIMING.strength).roundMinutes) + ' rounds; drop one or add another).');
+      if (unused.length) ctx.notes.push('Not used: ' + unused.join(', ') + ': pairs take an even count, and the time allows ' + Math.floor(b.main / (TIMING[type] || TIMING.strength).roundMinutes) + ' rounds; drop one or add another (rule §8, pairing).');
       tplInfo.unused = unused;
     }
     /* The check-in (§9): applied after the fill, so the minutes a reduction frees stay free, as easy movement at the end of the block. */
@@ -987,7 +987,7 @@
       const fit = { kind: 'fill', time: sel.time, mainMinutes: b.main, workMinutes: main.minutesUsed, spare, cap: FILLER_CAP_MIN, nearestTime: null, template: !!tpl };
       if (!(opts && opts.noFit)) fit.nearestTime = nearestFit(library, sel, log, today, opts);
       throw new FitError('Only ' + main.minutesUsed + ' min of work fits the ' + b.main + '-min main block for ' + selectionText(sel) + ': ' + spare + ' min would be set-up and change-over, above the ' + FILLER_CAP_MIN + ' min allowed. ' +
-        (fit.nearestTime ? 'The nearest session that fills is ' + fit.nearestTime + ' minutes.' : (tpl ? 'Add exercises, or choose a shorter time.' : 'No shorter time fills either; choose other equipment, another focus or another type.')), fit);
+        (fit.nearestTime ? 'The nearest session that fills is ' + fit.nearestTime + ' minutes.' : (tpl ? 'Add exercises, or choose a shorter time.' : 'No shorter time fills either; choose other equipment, another focus or another type.')) + ' (Rule §8, the 3-minute cap.)', fit);
     }
     const used = new Set(main.used);
     const core = coreBlock(ctx, b.minCore, used);
