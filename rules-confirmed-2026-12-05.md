@@ -88,3 +88,7 @@ On the team's N-03 Stephen asked for the option: **"add an option to report pain
 | # | Rule, as built | Where it lives | Since | Your verdict |
 |---|---|---|---|---|
 | 36 | The pain report: a fourth choice, Pain, beside Easy, Right and Too hard on every set and station step of Start the workout, never required, cleared by a second tap like the others; the step then shows a line that repeats the standing advice (stop if it is sharp, and see a professional) and names the choices he already has (skip this exercise; stop and log); the record keeps it in `feel` as `pain`, shown as "pain reported" in History and in "last time" under that exercise on later builds, and the log row's note names the exercise ("pain reported: <exercise>"); the workout on screen is not changed and no later build avoids anything on its own | `engine.js` FEELS, PAIN_REPORT_LINE, validateSessionRow, performedText; `index.html` renderPerform, record | 1.1.37 | [PROPOSED] |
+
+## 6 December 2026, night: the 15-minute floor on a swapped entry (1.1.38), Stephen's "yes"
+
+Asked whether the floor of 1.1.34 also applies to a swapped entry, Stephen answered **"yes"** (his third answer of the night). Built as 1.1.38 in `checkLogRow`: a swapped entry whose minutes are given has at least 15, since it counts toward the goal like a done one; with fewer, the recorded card, History, the offline card and the import refuse it and say to log it as shortened, or as skipped if it did not happen. A swapped entry with no minutes given is unchanged. His rule, so confirmed, not [PROPOSED].
