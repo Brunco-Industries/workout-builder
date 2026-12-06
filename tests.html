@@ -497,12 +497,30 @@
     return { actual: 'mixed: ' + (m ? m.name + ' ' + JSON.stringify({ kind: f.kind, rows: f.rows, work: f.workMinutes, left: f.left, offer: f.offerLabel, nearest: f.nearestTime }) : 'NOT refused') + '; accepted "' + acc.header.type + '"; nearest strict ' + (strict30 ? strict30.header.type + ' at ' + strict30.selections.time : 'none') + '; type: ' + (t ? JSON.stringify(t.fit.offerLabel) : 'NOT refused') + '; one row: ' + (p ? JSON.stringify(p.fit.offerLabel) : 'NOT refused'), pass: ok };
   });
 
-  await check('U45', 'the record of the rules\' confirmation ships with the app (1.1.19): rules-confirmed-2026-12-05.md is reachable beside the app and carries Stephen\'s verdict on each of the 26 rules the engine comments cite', 'reachable; 26 rows marked "confirm (Stephen, 2026-12-05)"; the file says a confirmation is not a professional review', async () => {
+  await check('U45', 'the record of the rules\' confirmation ships with the app (1.1.19): rules-confirmed-2026-12-05.md is reachable beside the app and carries Stephen\'s verdict on each of the 26 rules the engine comments cite and, from the evening of 2026-12-05, on the six decisions after the team\'s second review (rows 27 to 32)', 'reachable; 26 rows marked "confirm (Stephen, 2026-12-05)"; 5 rows "confirm, with the recommendation" and §4 kept; the file says a confirmation is not a professional review', async () => {
     try {
       const t = await (await fetch('rules-confirmed-2026-12-05.md', { cache: 'no-store' })).text();
-      const n = (t.match(/\| confirm \(Stephen, 2026-12-05\) \|/g) || []).length, notReview = /not a professional review/.test(t);
-      return { actual: 'reachable; ' + n + ' rows confirmed; ' + (notReview ? 'says it is not a professional review' : 'MISSING the professional-review line'), pass: n === 26 && notReview };
+      const n = (t.match(/\| confirm \(Stephen, 2026-12-05\) \|/g) || []).length, n2 = (t.match(/\| confirm, with the recommendation \(Stephen, 2026-12-05, evening\) \|/g) || []).length, keep = /keep §4 as it stands/.test(t), notReview = /not a professional review/.test(t);
+      return { actual: 'reachable; ' + n + ' rows confirmed; ' + n2 + ' confirmed with the recommendation in the evening, §4 kept ' + (keep ? 'yes' : 'NO') + '; ' + (notReview ? 'says it is not a professional review' : 'MISSING the professional-review line'), pass: n === 26 && n2 === 5 && keep && notReview };
     } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
+  });
+
+  await check('U46', 'no repeated movement pattern in the main block while the pool offers another (1.1.22, the team\'s second review of 1.1.12, item 6, relayed by Stephen and confirmed with the recommendation on 2026-12-05): the full-gym hour of Total body · Strength that showed two deadlifts and two thrusters on 5 December now shows four patterns, as does 60 · Full gym · Lower body · Strength; over the 1,650 default selections dated 5 December every build audits clean, 1,088 build and 562 are refused (1,078 and 572 in 1.1.21: none newly refused), and a first segment repeats a pattern its pool could have avoided only where the barbell pairs\' ramp-up minutes leave no other choice', 'Total body 4 patterns, one deadlift, one thruster; Lower body 4 patterns; 1,088 build, 562 refused, 0 violations; avoidable repeats 2, both Full gym · Total body · Power', () => {
+    const D = '2026-12-05';
+    const pats = w => new Set(w.main.items.map(i => i.pattern)).size;
+    const mon = E.buildWorkout(lib, sel(60, 'full-gym', 'total', 'strength'), [], D), low = E.buildWorkout(lib, sel(60, 'full-gym', 'lower', 'strength'), [], D);
+    const names = mon.main.items.map(i => i.name), dead = names.filter(n => /deadlift/i.test(n)).length, thr = names.filter(n => /thruster/i.test(n)).length;
+    let build = 0, refused = 0, viol = 0; const avoidable = [];
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
+      const s = sel(t, e.key, f.key, ty.key); let w;
+      try { w = E.buildWorkout(lib, s, [], D); } catch (err) { if (err instanceof E.FitError) { refused++; return; } throw err; }
+      build++; if (E.audit(w, lib).length) viol++;
+      const seg = (w.main.segments || [w.main])[0]; if (seg.kind !== 'pairs') return;
+      const p = seg.items.map(i => i.pattern), distinct = new Set(p).size, poolPats = new Set(E.allowedExercises(lib, s).pool.map(r => r.pattern)).size;
+      if (distinct < Math.min(p.length, poolPats)) avoidable.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key);
+    }))));
+    return { actual: 'Total body: ' + names.join(' | ') + ' (' + pats(mon) + ' patterns, deadlifts ' + dead + ', thrusters ' + thr + '); Lower body: ' + low.main.items.map(i => i.pattern).join('/') + ' (' + pats(low) + '); ' + build + ' build, ' + refused + ' refused, ' + viol + ' violations; avoidable repeats ' + avoidable.length + (avoidable.length ? ' (' + avoidable.join(', ') + ')' : ''),
+      pass: pats(mon) === 4 && dead === 1 && thr === 1 && pats(low) === 4 && build === 1088 && refused === 562 && viol === 0 && avoidable.length === 2 && avoidable.every(a => /full-gym total power$/.test(a)) };
   });
 
   /* ---- exhaustive sweeps ---- */

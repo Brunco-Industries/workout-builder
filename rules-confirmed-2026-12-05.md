@@ -42,3 +42,16 @@ How to answer: **confirm** (the rule stands as written and loses its [PROPOSED] 
 | 26 | The standing safety line, on every workout and every step: "Not medical advice: the exercises are team-written and not professionally reviewed. Stop if you feel sharp pain, and see a professional." | §6 item 14; `engine.js` SAFETY_LINE | 2026-12-05 (1.1.9), restoring the line removed at 0.8.2 | confirm (Stephen, 2026-12-05) |
 
 Not on this list because they are confirmed: §1 the selections, §3 the block minutes and the core finish, §4 the equipment definitions and the machine ticks, §5 the type meanings, §7 loads (never a weight), the week in local time (decision 9), "last trained" and the weekly count.
+
+## The evening's additions: confirmed with the recommendations, 2026-12-05
+
+Stephen's answer to the six decisions put to him the same evening, after the team's second review of 1.1.12 (`governance/hostile-review-stephen-1.1.12-2026-12.md`): **"Confirm all six, go with your recommendations."** Rows 27 and 28 were in use as [PROPOSED] when he answered. Rows 29 to 32 were built after the answer, to the recommended design, so what he confirmed is the design; the behaviour on his phone stays his to judge, and a change or a strike gets its own entry in the progress log, as above. A user's confirmation is not a professional review.
+
+| # | Rule, as built | Where it lives | Since | Your verdict |
+|---|---|---|---|---|
+| 27 | A rest day offered can be logged: the rest card carries "Log today as skipped: rest day", writing a skipped entry for today with the reason; it counts nothing | `workout-rules.md` §9 | 2026-12-05 (1.1.20) | confirm, with the recommendation (Stephen, 2026-12-05, evening) |
+| 28 | Build another asks first ("Replace this workout? It has not been logged, and a replaced workout can no longer be logged"); decision 19 is otherwise unchanged | §6 item 9 | 2026-12-05 (1.1.21) | confirm, with the recommendation (Stephen, 2026-12-05, evening) |
+| 29 | No repeated movement pattern in the main block while the pool offers another; when the ramp-up minutes cut a pair, the pair dropped is the one whose patterns the block already shows | §8, additions of the evening of 2026-12-05; `engine.js` formPairs, trimPairs | 2026-12-05 (1.1.22) | confirm, with the recommendation (Stephen, 2026-12-05, evening) |
+| 30 | The inverted row under a sturdy table stays allowed under Dumbbells only and Bodyweight only, as §4 has said since 2026-11-12; a step can be skipped on the phone | §4 | unchanged | keep §4 as it stands (Stephen, 2026-12-05, evening, with the recommendation) |
+| 31 | Every adaptation line names the rule it applies; a reduced workout can be built unreduced at his tap, with the check-in still noted on the card and in the record | §6 item 1, §9 | 2026-12-05 (1.1.23, 1.1.24) | confirm, with the recommendation (Stephen, 2026-12-05, evening) |
+| 32 | The fit card also lists the focuses and the types that build as asked at the same time, as chips that set the selection for his own Build; a swap may cross load classes except barbell, whose ramp-up minute would break the sum | §6 item 15; §8 swap (decision 5) | 2026-12-05 (1.1.25, 1.1.26) | confirm, with the recommendation (Stephen, 2026-12-05, evening) |

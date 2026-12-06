@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.21'; // 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.22'; // 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -522,21 +522,50 @@
     return pairs.map((pr, i) => ({ pr, i })).sort((x, y) => (loadRank(x.pr.a1) - loadRank(y.pr.a1)) || (x.i - y.i)).map(x => x.pr);
   }
 
-  /* Pairs from the ordered pool: A1 is the next unused row; A2 the next unused row of another pattern that may share a pair with it;
-     failing another pattern, the next unused row that may, and the pair says so. A row with no allowed partner waits for a later pair. */
-  function formPairs(ordered, P) {
-    const used = ordered.map(() => false), pairs = [];
-    for (let i = 0; i < ordered.length && pairs.length < P; i++) {
-      if (used[i]) continue;
+  /* Pairs from the ordered pool. A1 is the next unused row; A2 the next unused row of another pattern that may share a pair with it;
+     failing another pattern, the next unused row that may, and the pair says so. A row with no allowed partner waits for a later pair.
+     From 1.1.22 (the team's second review of 1.1.12, relayed by Stephen, confirmed with the recommendation on 2026-12-05) a movement
+     pattern already in the block is not used again while the pool offers another: A1 prefers a pattern not yet in the block, A2 a pattern
+     neither in the block nor A1's; the rotation's order decides inside each preference, and the fallbacks are the rule as before.
+     `seenPatterns` carries the patterns of the block's earlier segments. */
+  function formPairs(ordered, P, seenPatterns) {
+    const used = ordered.map(() => false), tried = ordered.map(() => false), pairs = [], seen = new Set(seenPatterns || []);
+    const next = pred => { for (let k = 0; k < ordered.length; k++) if (!used[k] && !tried[k] && pred(ordered[k])) return k; return -1; };
+    while (pairs.length < P) {
+      let i = next(r => !seen.has(r.pattern));
+      if (i < 0) i = next(() => true);
+      if (i < 0) break;
       const a1 = ordered[i];
-      const find = pred => { for (let k = i + 1; k < ordered.length; k++) if (!used[k] && pred(ordered[k])) return k; return -1; };
-      let j = find(r => r.pattern !== a1.pattern && canPair(a1, r)), samePattern = false;
-      if (j < 0) { j = find(r => canPair(a1, r)); samePattern = j >= 0; }
+      tried[i] = true; // a row that finds no partner is not tried again as A1; it may still partner a later A1
+      const partner = pred => { for (let k = 0; k < ordered.length; k++) if (k !== i && !used[k] && pred(ordered[k])) return k; return -1; };
+      let j = partner(r => r.pattern !== a1.pattern && !seen.has(r.pattern) && canPair(a1, r)), samePattern = false;
+      if (j < 0) j = partner(r => r.pattern !== a1.pattern && canPair(a1, r));
+      if (j < 0) { j = partner(r => canPair(a1, r)); samePattern = j >= 0; }
       if (j < 0) continue;
       used[i] = used[j] = true;
+      seen.add(a1.pattern); seen.add(ordered[j].pattern);
       pairs.push({ a1, a2: ordered[j], samePattern });
     }
     return pairs;
+  }
+
+  /* 1.1.22: when the ramp-up minutes cut the rounds and a pair must go, the pair dropped is the one whose patterns the kept pairs already
+     show (the fewest patterns lost; ties go to the lighter end), so the block keeps its variety. Only if dropping it would leave too few
+     pairs for the rounds its ramp-up minute frees does the lighter end go, as before 1.1.22. The kept pairs stay in load order. */
+  function trimPairs(pairs, need, main, roundLen, maxRounds) {
+    const rampOf = ps => ps.reduce((a, pr) => a + (pr.a1.loadClass === 'barbell' ? 1 : 0) + (pr.a2.loadClass === 'barbell' ? 1 : 0), 0);
+    const holds = ps => Math.ceil(Math.floor((main - rampOf(ps)) / roundLen) / maxRounds) <= ps.length; // the rounds the remaining ramp-up leaves still fit the pairs kept
+    const kept = pairs.slice();
+    while (kept.length > need) {
+      const without = k => kept.filter((_, m) => m !== k);
+      const cands = kept.map((pr, k) => {
+        const pats = new Set(without(k).reduce((a, q) => a.concat(q.a1.pattern, q.a2.pattern), []));
+        return { k, lost: (pats.has(pr.a1.pattern) ? 0 : 1) + (pats.has(pr.a2.pattern) || pr.a2.pattern === pr.a1.pattern ? 0 : 1) };
+      }).sort((x, y) => (x.lost - y.lost) || (y.k - x.k)); // the fewest patterns lost; ties go to the lighter end
+      const drop = cands.find(c => holds(without(c.k))) || cands.find(c => c.k === kept.length - 1);
+      kept.splice(drop.k, 1);
+    }
+    return kept;
   }
 
   /* The intro lines, shared with the check-in's reduction (§9), which rewrites them after taking a round off. */
@@ -658,7 +687,7 @@
     const items = [];
     const maxPairs = Math.floor(pool.length / 2);
     let roundsPerPair = [];
-    let pairs = maxPairs < 1 ? [] : orderByLoad(formPairs(ordered, P0));
+    let pairs = maxPairs < 1 ? [] : orderByLoad(formPairs(ordered, P0, ctx.usedPatterns));
     const single = pairs.length ? null : ordered[0];
     if (!pairs.length && !single) return bail();
     /* Ramp-up (workout-rules.md §8, decision 3 of 2026-11-12): one minute inside the block before each barbell lift's first set, taken
@@ -669,7 +698,7 @@
     for (;;) {
       R = Math.floor((main - ramp) / roundLen);
       const need = ctx.template ? Math.max(1, Math.min(pairs.length, Math.floor(R / MIN_PAIR_ROUNDS))) : Math.max(1, Math.ceil(R / cfg.maxRoundsPerPair)); // a template keeps every pair the rounds allow
-      if (!single && need < pairs.length) { pairs = pairs.slice(0, need); ramp = rampOf(); continue; }
+      if (!single && need < pairs.length) { pairs = ctx.template ? pairs.slice(0, need) : trimPairs(pairs, need, main, roundLen, cfg.maxRoundsPerPair); ramp = rampOf(); continue; }
       break;
     }
     if (R < minR) return bail();
@@ -697,6 +726,7 @@
       });
     }
     const minutesUsed = R * roundLen + ramp;
+    if (ctx.usedPatterns) items.forEach(i => ctx.usedPatterns.add(i.pattern)); // 1.1.22: the block's later segments prefer other patterns
     const effort = effortFor(ctx.sel, type);
     const intro = pairsIntro(type, cfg, effort, !!single, R, roundsPerPair, roundLen, ramp);
     return { kind: 'pairs', type, roundMinutes: roundLen, rounds: R, roundsPerPair, pairs: single ? 0 : items.length / 2, items, remainder: 0, minutesUsed, rampUpMinutes: ramp, capped,
@@ -734,12 +764,14 @@
     const items = [];
     let prev = null;
     for (let s = 0; s < pick.S; s++) {
-      const row = rot.next(r => !prev || r.pattern !== prev.pattern) || rot.next();
+      const fresh = r => !(ctx.usedPatterns && ctx.usedPatterns.has(r.pattern)) && !items.some(i => i.pattern === r.pattern); // 1.1.22: a pattern not yet in the block, while the pool offers one
+      const row = rot.next(r => fresh(r) && (!prev || r.pattern !== prev.pattern)) || rot.next(r => !prev || r.pattern !== prev.pattern) || rot.next();
       if (!row) break;
       items.push(item(String(s + 1), row, pick.N + ' × ' + c.stationSeconds + ' s' + (row.perSide ? ', switch sides halfway' : '')));
       prev = row;
     }
     if (items.length < pick.S) return bail(); // never a station without a row
+    if (ctx.usedPatterns) items.forEach(i => ctx.usedPatterns.add(i.pattern)); // 1.1.22: the block's later segments prefer other patterns
     const effort = effortFor(ctx.sel, 'endurance');
     return { kind: 'circuit', type: 'endurance', stations: pick.S, rounds: pick.N, items, remainder: 0, minutesUsed: pick.N * (pick.S + 1),
       effort, intro: circuitIntro(pick.S, pick.N, effort), tail: '', used: items.map(i => i.name) };
@@ -904,7 +936,7 @@
       tplInfo = { rowId: tpl.rowId || null, date: tpl.date || null, type: tpl.type || type, names: tpl.names.slice(), kept: kept.map(r => r.name), left };
       tplNotes.push('Template: your ' + focusLabel(sel.focus) + ' · ' + typeLabel(tplInfo.type) + ' session' + (tpl.date ? ' of ' + longDate(tpl.date) : '') + ' (' + kept.length + ' exercise' + (kept.length === 1 ? '' : 's') + '); the rotation is off. Swap, add or drop below.' + (left.length ? ' Left out: ' + left.join(', ') + '.' : ''));
     }
-    const ctx = { library, sel, notes: ae.notes.slice().concat(tplNotes), start: tpl ? 0 : rotationStart(log, opts && opts.sessions, sel.focus, today) + startOffset, usedMain: new Set(), mainMinutes: b.main, template: !!tpl, allowMixed: !!(opts && opts.allowMixed) };
+    const ctx = { library, sel, notes: ae.notes.slice().concat(tplNotes), start: tpl ? 0 : rotationStart(log, opts && opts.sessions, sel.focus, today) + startOffset, usedMain: new Set(), usedPatterns: new Set(), mainMinutes: b.main, template: !!tpl, allowMixed: !!(opts && opts.allowMixed) };
     let main;
     try {
       main = sel.focus === 'cardio' ? composeMain([Object.assign(cardioBlock(ctx, firstPool, b.main, type), { type })], b.main)
