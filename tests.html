@@ -574,6 +574,32 @@
     return { actual: refused + ' refusals; ' + missing + ' without the list; ' + disagree + ' disagree' + (sample.length ? ' (' + sample.join(', ') + ')' : '') + '; ' + withAlt + ' with at least one alternative; 25 · Basic gym · Upper body · Power → focuses ' + cAlt.focuses.join(', ') + '; types ' + cAlt.types.join(', '), pass: refused > 0 && missing === 0 && disagree === 0 && withAlt === refused && cAlt.focuses.length > 0 && cAlt.types.length > 0 };
   });
 
+  await check('U50', 'a bodyweight row\'s step never speaks of a weight (Stephen\'s report of 2026-12-06: a push-up under Full gym read "a weight you could lift 1–2 more times" with a load field; 1.1.26): over the 1,650 default selections dated 6 October, every set and station step carries its own row\'s load class and effort wording; a bodyweight row\'s wording never mentions a weight; a loaded row\'s is the type\'s loaded wording; a segment that holds both kinds says both in its first line; 45 · Kettlebell only · Upper body · Strength holds Push-up, whose set steps read "the hardest variation you can do for 8–12 clean reps"', 'no step disagrees with its row; no bodyweight step mentions a weight; every mixed segment names both; the push-up steps carry the bodyweight wording and loadClass "bodyweight"', () => {
+    const LOADED = { strength: 'a weight you could lift 1–2 more times', power: 'light to moderate; move fast, and stop the set when speed drops', endurance: 'a weight you could lift 5+ more times; steady pace, strict form' };
+    const BODY = { strength: 'the hardest variation you can do for 8–12 clean reps', power: 'move fast, and stop the set when speed drops', endurance: 'steady pace, strict form' };
+    let builds = 0, steps = 0, body = 0, loaded = 0, wrong = 0, weightOnBody = 0, mixed = 0, mixedUnsaid = 0; const sample = [];
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
+      let w; try { w = E.buildWorkout(lib, sel(t, e.key, f.key, ty.key), [], TODAY); } catch (err) { return; }
+      builds++;
+      const segs = w.main.segments || [w.main];
+      segs.forEach(s => {
+        if (s.kind !== 'pairs' && s.kind !== 'circuit') return;
+        const classes = new Set(s.items.map(i => E.findRow(lib, i.name).loadClass === 'bodyweight' ? 'body' : 'loaded'));
+        if (classes.size === 2) { mixed++; if (!/for the loaded moves/.test(s.intro) || s.intro.indexOf(BODY[s.type]) < 0) { mixedUnsaid++; if (sample.length < 3) sample.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key + ': ' + s.intro); } }
+      });
+      E.performSteps(w, lib).forEach(st => {
+        if (!(st.kind === 'set' || (st.kind === 'work' && st.round))) return;
+        const row = E.findRow(lib, st.exercise), type = st.kind === 'work' ? 'endurance' : (segs.find(s => s.items.some(i => i.name === st.exercise)) || {}).type;
+        steps++;
+        const isBody = row.loadClass === 'bodyweight'; if (isBody) body++; else loaded++;
+        if (st.loadClass !== row.loadClass || st.effort !== (isBody ? BODY[type] : LOADED[type])) { wrong++; if (sample.length < 3) sample.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key + ' · ' + st.exercise + ': "' + st.effort + '" / ' + st.loadClass); }
+        if (isBody && /weight/.test(st.effort)) weightOnBody++;
+      });
+    }))));
+    const kb = E.buildWorkout(lib, sel(45, 'kettlebell-only', 'upper', 'strength'), [], TODAY), pu = E.performSteps(kb, lib).filter(st => st.kind === 'set' && st.exercise === 'Push-up');
+    const puOk = pu.length > 0 && pu.every(st => st.effort === BODY.strength && st.loadClass === 'bodyweight');
+    return { actual: builds + ' builds, ' + steps + ' set and station steps (' + body + ' bodyweight, ' + loaded + ' loaded); ' + wrong + ' disagree with the row; ' + weightOnBody + ' bodyweight steps mention a weight; ' + mixed + ' mixed segments, ' + mixedUnsaid + ' without both wordings' + (sample.length ? ' (' + sample.join(' | ') + ')' : '') + '; 45 · Kettlebell only · Upper body · Strength: ' + pu.length + ' push-up set steps, ' + (puOk ? 'all with the bodyweight wording and loadClass bodyweight' : 'NOT all right' + (pu[0] ? ': "' + pu[0].effort + '" / ' + pu[0].loadClass : ' (no push-up)')), pass: builds > 0 && body > 0 && loaded > 0 && mixed > 0 && wrong === 0 && weightOnBody === 0 && mixedUnsaid === 0 && puOk };
+  });
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
@@ -968,6 +994,26 @@
     const p = app.state().pending, w = p && p.result, title = squash((app.doc.querySelector('#resultArea .title') || {}).textContent || '');
     const ok = offers && fChips.length > 0 && tChips.length > 0 && nothing && !!pick && afterChip && !!w && w.selections.focus === pick && new RegExp('^' + E.focusLabel(pick)).test(title);
     return { actual: 'fit card ' + (offers ? 'offers' : 'DOES NOT offer') + ' ' + fChips.length + ' focus and ' + tChips.length + ' type chips; nothing built ' + nothing + '; chip → ' + pick + ', card cleared ' + afterChip + '; Build → "' + title + '"', pass: ok };
+  });
+  await check('S22', 'SCREEN no load field on a bodyweight row (Stephen\'s report of 2026-12-06; 1.1.26): 45 · Kettlebell only · Upper body · Strength, Build, Start the workout, through the steps until a loaded and a bodyweight set step have both been shown, then Done set on the bodyweight one', 'every loaded set step shows the Load field and the loaded wording; every bodyweight set step (Push-up) shows Reps done but no Load field and reads "the hardest variation you can do for 8–12 clean reps"; Done set on it records the set', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'kettlebell-only', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const w = app.state().pending.result, steps = E.performSteps(w, lib);
+    await app.tap('Start the workout');
+    const seen = { loaded: 0, body: 0, loadedWrong: 0, bodyWrong: 0, bodyEx: null }; let guard = 0, doneOnBody = null;
+    while (guard++ < 150) {
+      const i = app.state().pending.perform.i, st = steps[i]; if (!st || st.kind === 'done') break;
+      if (st.kind === 'set') {
+        const row = E.findRow(lib, st.exercise), txt = squash(app.$('performView').innerText), hasLoad = !!app.$('pLoad'), hasReps = !!app.$('pReps');
+        if (row.loadClass === 'bodyweight') { seen.body++; seen.bodyEx = st.exercise; if (hasLoad || !hasReps || txt.indexOf('the hardest variation you can do for 8–12 clean reps') < 0 || /a weight you could lift/.test(txt)) seen.bodyWrong++; }
+        else { seen.loaded++; if (!hasLoad || !hasReps || txt.indexOf('a weight you could lift 1–2 more times') < 0) seen.loadedWrong++; }
+        if (row.loadClass === 'bodyweight' && doneOnBody === null) { await app.tap('pDone'); doneOnBody = (app.state().pending.perform.performed[st.exercise] || {}).sets === 1; }
+        else await app.tap('pDone');
+      } else if (app.$('pNext')) await app.tap('pNext'); else if (app.$('pGo')) await app.tap('pGo'); else break;
+      if (seen.loaded > 0 && seen.body > 0 && doneOnBody !== null) break;
+    }
+    const ok = seen.loaded > 0 && seen.body > 0 && seen.loadedWrong === 0 && seen.bodyWrong === 0 && doneOnBody === true;
+    return { actual: seen.loaded + ' loaded set steps shown (' + seen.loadedWrong + ' wrong), ' + seen.body + ' bodyweight (' + (seen.bodyEx || '—') + '; ' + seen.bodyWrong + ' wrong); Done set on the bodyweight step recorded 1 set: ' + doneOnBody, pass: ok };
   });
   closeApp();
 

@@ -760,7 +760,7 @@
     if (st.seconds) b += '<div class="timer' + (T.over || T.remaining === 0 ? ' over' : '') + '" id="timerBox">' + mmss(T.remaining) + '</div>' +
       (T.over ? '<p class="hint">Time is up. Take the time you need; the next step starts when you tap Next.</p>' : '');
     if (st.kind === 'set') b += '<div class="field"><label for="pReps" class="lbl">Reps done</label><input id="pReps" type="number" inputmode="numeric" min="0" placeholder="optional" value="' + esc(val(perf.reps)) + '"></div>' +
-      '<div class="field"><label for="pLoad" class="lbl">Load</label><input id="pLoad" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional" value="' + esc(val(perf.load)) + '"><button type="button" class="chip" id="pUnit" aria-label="Unit">' + esc(P.unit) + '</button></div>';
+      (st.loadClass === 'bodyweight' ? '' : '<div class="field"><label for="pLoad" class="lbl">Load</label><input id="pLoad" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional" value="' + esc(val(perf.load)) + '"><button type="button" class="chip" id="pUnit" aria-label="Unit">' + esc(P.unit) + '</button></div>'); // 1.1.26 (Stephen's report, 2026-12-06): no load field on a bodyweight row
     if (st.exercise && (st.kind === 'set' || st.kind === 'work')) b += '<div class="row"><span class="lbl">How was it? (optional)</span><div class="chips" id="pFeel"></div></div>';
     b += '<div class="ctl">';
     if (st.kind === 'set') b += '<button type="button" class="btn" id="pDone">Done set</button>';

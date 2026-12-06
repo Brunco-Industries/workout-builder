@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.25'; // 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.26'; // 1.1.26: a bodyweight row's step never speaks of a weight and has no load field; the effort wording follows the row, not the equipment (Stephen's report, 2026-12-06); 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -489,10 +489,24 @@
     };
   }
 
-  /* Effort in words, never a weight (workout-rules.md §7). Bodyweight days get wording without a load. */
-  function effortFor(sel, type) {
+  /* Effort in words, never a weight (workout-rules.md §7). Until 1.1.25 the wording followed the equipment, so a push-up under Full gym read
+     "a weight you could lift 1–2 more times" (Stephen's report, 2026-12-06). From 1.1.26 it follows the row: a bodyweight row never speaks of a
+     weight, whatever the equipment; a segment that holds both kinds says both; each step carries its own row's wording. */
+  function effortOf(type, row) {
     const cfg = TIMING[type] || TIMING.endurance;
-    return sel.equipment === 'bodyweight-only' && cfg.effortBodyweight ? cfg.effortBodyweight : cfg.effort;
+    return row && row.loadClass === 'bodyweight' && cfg.effortBodyweight ? cfg.effortBodyweight : cfg.effort;
+  }
+  function effortFor(sel, type, rows) {
+    const cfg = TIMING[type] || TIMING.endurance;
+    if (!cfg.effortBodyweight) return cfg.effort;
+    const list = rows && rows.length ? rows.filter(Boolean) : null;
+    const bodyweight = list ? list.filter(r => r.loadClass === 'bodyweight').length : (sel.equipment === 'bodyweight-only' ? 1 : 0);
+    const loaded = list ? list.length - bodyweight : (sel.equipment === 'bodyweight-only' ? 0 : 1);
+    if (bodyweight && !loaded) return cfg.effortBodyweight;
+    if (loaded && !bodyweight) return cfg.effort;
+    const shared = cfg.effort.endsWith(cfg.effortBodyweight) ? cfg.effortBodyweight : ''; // power and endurance share their tail; strength says both
+    const loadedOnly = shared ? cfg.effort.slice(0, cfg.effort.length - shared.length).replace(/[;,\s]+$/, '') : cfg.effort;
+    return shared ? loadedOnly + ' for the loaded moves; ' + shared : loadedOnly + ' for the loaded moves; ' + cfg.effortBodyweight + ' for the bodyweight moves';
   }
 
   /* What one exercise shows: sets × reps or time, rest. Rows outside the session type keep their own type's dose. */
@@ -727,7 +741,7 @@
     }
     const minutesUsed = R * roundLen + ramp;
     if (ctx.usedPatterns) items.forEach(i => ctx.usedPatterns.add(i.pattern)); // 1.1.22: the block's later segments prefer other patterns
-    const effort = effortFor(ctx.sel, type);
+    const effort = effortFor(ctx.sel, type, rowsOf()); // 1.1.26: the wording follows the rows, not the equipment
     const intro = pairsIntro(type, cfg, effort, !!single, R, roundsPerPair, roundLen, ramp);
     return { kind: 'pairs', type, roundMinutes: roundLen, rounds: R, roundsPerPair, pairs: single ? 0 : items.length / 2, items, remainder: 0, minutesUsed, rampUpMinutes: ramp, capped,
       effort, single: !!single, intro, tail: '', used: items.map(i => i.name) };
@@ -772,7 +786,7 @@
     }
     if (items.length < pick.S) return bail(); // never a station without a row
     if (ctx.usedPatterns) items.forEach(i => ctx.usedPatterns.add(i.pattern)); // 1.1.22: the block's later segments prefer other patterns
-    const effort = effortFor(ctx.sel, 'endurance');
+    const effort = effortFor(ctx.sel, 'endurance', items.map(i => findRow(ctx.library, i.name))); // 1.1.26: the wording follows the rows, not the equipment
     return { kind: 'circuit', type: 'endurance', stations: pick.S, rounds: pick.N, items, remainder: 0, minutesUsed: pick.N * (pick.S + 1),
       effort, intro: circuitIntro(pick.S, pick.N, effort), tail: '', used: items.map(i => i.name) };
   }
@@ -1007,7 +1021,7 @@
         showsMachines: sel.equipment in DEFAULT_MACHINES
       },
       notes: ctx.notes, checkIn, blocks: b, warmup, main, cooldown: { stretch, core },
-      effort: sel.focus === 'cardio' ? TIMING.cardio.effort[type] : effortFor(sel, type),
+      effort: sel.focus === 'cardio' ? TIMING.cardio.effort[type] : effortFor(sel, type, main.items.map(i => findRow(library, i.name))),
       safety: SAFETY_LINE // on every workout (1.1.9, review H-02): removed at 0.8.2 on Stephen's instruction, restored at his verdict of 2026-12-05
     };
     w.check = {
@@ -1149,14 +1163,16 @@
             if (r > (i.sets || 0)) return;
             const rest = secondsOf(i.rest);
             if (r === 1 && /^1 min ramp-up/.test(i.text)) push({ kind: 'rampup', block: label, name: i.name, seconds: 60, text: 'Ramp-up: light sets, building to the working weight', exercise: i.name, cue: cueOf(i.name) });
-            push({ kind: 'set', block: label, name: i.name, tag: i.tag, set: r, ofSets: i.sets, dose: doseOf(i), perSide: / per side/.test(i.text), restSeconds: rest, exercise: i.name, cue: cueOf(i.name), effort: s.effort || '' });
+            const row = findRow(library, i.name); // 1.1.26 (Stephen's report, 2026-12-06): the step's effort line is its own row's, and a bodyweight row gets no load field
+            push({ kind: 'set', block: label, name: i.name, tag: i.tag, set: r, ofSets: i.sets, dose: doseOf(i), perSide: / per side/.test(i.text), restSeconds: rest, exercise: i.name, cue: cueOf(i.name), effort: row ? effortOf(s.type, row) : (s.effort || ''), loadClass: row ? row.loadClass : '' });
             if (rest) push({ kind: 'rest', block: label, name: 'Rest', seconds: rest, after: i.name });
           });
         });
       } else if (s.kind === 'circuit') {
         for (let n = 1; n <= s.rounds; n++) {
           s.items.forEach((i, k) => {
-            push({ kind: 'work', block: label, name: i.name, seconds: c.stationSeconds, round: n, ofRounds: s.rounds, station: k + 1, ofStations: s.items.length, perSide: /switch sides/.test(i.text), exercise: i.name, cue: cueOf(i.name), effort: s.effort || '' });
+            const row = findRow(library, i.name);
+            push({ kind: 'work', block: label, name: i.name, seconds: c.stationSeconds, round: n, ofRounds: s.rounds, station: k + 1, ofStations: s.items.length, perSide: /switch sides/.test(i.text), exercise: i.name, cue: cueOf(i.name), effort: row ? effortOf('endurance', row) : (s.effort || ''), loadClass: row ? row.loadClass : '' });
             if (k < s.items.length - 1) push({ kind: 'change', block: label, name: 'Change over', seconds: c.changeSeconds, text: 'next: ' + s.items[k + 1].name });
           });
           if (n < s.rounds) push({ kind: 'rest', block: label, name: 'Rest', seconds: c.roundRestSeconds, text: 'then round ' + (n + 1) + ' of ' + s.rounds });
