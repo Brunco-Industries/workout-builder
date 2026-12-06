@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.28'; // 1.1.28: a swap may cross load classes except barbell; the pairs go back into load order after it (the team's second review of 1.1.12, item 10, relayed by Stephen; confirmed with the recommendation, 2026-12-05); 1.1.27: a Total body pair takes an upper with a lower, as §8 says; two rows of one region pair only when nothing else is left, and the first line says so (Stephen's report, 2026-12-06); 1.1.26: a bodyweight row's step never speaks of a weight and has no load field; the effort wording follows the row, not the equipment (Stephen's report, 2026-12-06); 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.29'; // 1.1.29: a Lower body pair takes a squat or lunge with a hinge, as §8 says; a jump counts with the squat and the lunge and an isolation row pairs with either (team proposals, row 34); two rows of one side pair only when nothing else is left, and the first line says so (Stephen's decision, 2026-12-06, "Confirm both, go with your recommendations"); 1.1.28: a swap may cross load classes except barbell; the pairs go back into load order after it (the team's second review of 1.1.12, item 10, relayed by Stephen; confirmed with the recommendation, 2026-12-05); 1.1.27: a Total body pair takes an upper with a lower, as §8 says; two rows of one region pair only when nothing else is left, and the first line says so (Stephen's report, 2026-12-06); 1.1.26: a bodyweight row's step never speaks of a weight and has no load field; the effort wording follows the row, not the equipment (Stephen's report, 2026-12-06); 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -532,6 +532,23 @@
      burpees, crawls). A whole-body row pairs with either region; two upper or two lower rows pair only when the pool offers nothing else, and the first line says so. */
   function regionOf(r) { const u = r.focus.includes('upper'), l = r.focus.includes('lower'); return u && !l ? 'upper' : l && !u ? 'lower' : 'whole'; }
   function regionsPair(a, b) { const x = regionOf(a), y = regionOf(b); return x === 'whole' || y === 'whole' || x !== y; }
+  /* Lower body pairs a squat or lunge with a hinge (workout-rules.md §8, pairing, as worded on 2026-10-04 and confirmed; built 2026-12-06 in 1.1.29 on Stephen's
+     decision, "Confirm both, go with your recommendations"). Until 1.1.28 the pairing read only the pattern, so a lunge met a squat (76 of 642 Lower body pairs
+     dated 4 to 6 December). The library has no `bridge` pattern: the glute bridges and the hip thrust are hinge rows. Where §8 is silent the team proposes
+     (governance/proposed-rules-2026-12-05.md, row 34, [PROPOSED]): a `jump` row counts with the squat and the lunge, because every jump in the library loads and
+     lands through a squat or a lunge; an `isolation` row (the calf raises, the leg curl, the leg extension, the hip machines, the banded walk) pairs with either side. */
+  const KNEE_SIDE = ['squat', 'lunge', 'jump'], HIP_SIDE = ['hinge', 'bridge'];
+  function groupOf(r) { return KNEE_SIDE.includes(r.pattern) ? 'knee' : HIP_SIDE.includes(r.pattern) ? 'hip' : 'either'; }
+  function groupsPair(a, b) { const x = groupOf(a), y = groupOf(b); return x === 'either' || y === 'either' || x !== y; }
+  /* The pairing rule a focus adds to the pattern rule (§8, pairing): Total body, an upper with a lower (1.1.27); Lower body, a squat or lunge with a hinge (1.1.29).
+     classOf names a row's side, sides the two that should meet, any the side that pairs with both, ok the test, note the first line when a pair stays on one side. */
+  const PAIR_RULES = {
+    total: { classOf: regionOf, sides: ['upper', 'lower'], any: 'whole', ok: regionsPair,
+      note: x => 'both exercises are ' + x + '-body movements; no ' + (x === 'upper' ? 'lower' : 'upper') + '-body or whole-body row is left for this selection (rule §8, pairing: for Total body, an upper with a lower).' },
+    lower: { classOf: groupOf, sides: ['knee', 'hip'], any: 'either', ok: groupsPair,
+      note: x => 'both exercises are ' + (x === 'knee' ? 'squat or lunge movements (a jump counts as one)' : 'hinge movements') + '; no ' + (x === 'knee' ? 'hinge' : 'squat, lunge or jump') + ' row is left for this selection (rule §8, pairing: for Lower body, a squat or lunge with a hinge).' }
+  };
+  function pairRule(focus) { return PAIR_RULES[focus] || null; }
 
   /* Order by load class (workout-rules.md §8, decision 1 of 2026-11-12): the pairs run barbell first, then weights, then bodyweight,
      by the heavier row of each pair, and inside a pair the heavier row is A1. The rotation's order holds inside each class. */
@@ -548,15 +565,16 @@
      pattern already in the block is not used again while the pool offers another: A1 prefers a pattern not yet in the block, A2 a pattern
      neither in the block nor A1's; the rotation's order decides inside each preference, and the fallbacks are the rule as before.
      `seenPatterns` carries the patterns of the block's earlier segments. */
-  function formPairs(ordered, P, seenPatterns, mode) { // mode (1.1.27): null outside Total body; in a Total body block 'tiers', 'compliant' or 'pattern', the three ways pairsBlock settles and judges
-    const total = !!mode;
+  function formPairs(ordered, P, seenPatterns, mode, rule) { // mode (1.1.27): null where the focus adds no pairing rule; under one (Total body from 1.1.27, Lower body from 1.1.29) 'tiers', 'compliant' or 'pattern', the three ways pairsBlock settles and judges; rule: the focus's PAIR_RULES entry
+    const ruled = !!(mode && rule);
     /* 1.1.27: a Total body block is paired three ways, and pairsBlock keeps the best once each is settled. The ways: 'tiers', the partner from the other
        region first, then the whole-body rows (a whole-body A1 takes the region with more unused rows left, so the scarcer region stays for the rows that
        need it; measured on 6 December: 99 of 159 one-region pairs were avoidable by the rows alone when the first compliant row in rotation order was
        taken); 'compliant', any row of the other region or whole-body in rotation order (which keeps the four patterns of the full-gym hour that 1.1.22
        restored, where the first way pairs the get-up with a second deadlift); 'pattern', the pattern rule alone, as before 1.1.27 (which pairs two
        whole-body lifts with the rows the other ways leave each other). Inside each tier the pattern rule of 1.1.22 and the rotation's order decide, as
-       before. A pair that stays in one region is marked, and the first line says so. */
+       before. A pair that stays in one region is marked, and the first line says so. 1.1.29: the Lower body rule (a squat or lunge with a hinge) goes the same
+       three ways, with the sides knee, hip and either in place of the regions; a pair that stays on one side is marked the same way. */
     const attempt = mode => {
       const used = ordered.map(() => false), tried = ordered.map(() => false), pairs = [], seen = new Set(seenPatterns || []);
       const next = pred => { for (let k = 0; k < ordered.length; k++) if (!used[k] && !tried[k] && pred(ordered[k])) return k; return -1; };
@@ -567,18 +585,18 @@
         const a1 = ordered[i];
         tried[i] = true; // a row that finds no partner is not tried again as A1; it may still partner a later A1
         const partner = pred => { for (let k = 0; k < ordered.length; k++) if (k !== i && !used[k] && pred(ordered[k])) return k; return -1; };
-        const left = x => ordered.filter((r, k) => !used[k] && k !== i && regionOf(r) === x).length;
-        const reg = regionOf(a1);
-        const tiers = mode === 'tiers' ? (reg === 'whole' ? (left('upper') >= left('lower') ? ['upper', 'lower', 'whole'] : ['lower', 'upper', 'whole']) : [reg === 'upper' ? 'lower' : 'upper', 'whole']).map(x => r => regionOf(r) === x)
-          : mode === 'compliant' ? [r => regionsPair(a1, r)] : [() => true];
-        if (mode === 'tiers' || mode === 'compliant') tiers.push(r => regionOf(r) === reg); // the last resort inside the region, marked below
+        const side = ruled ? rule.classOf(a1) : null, s0 = ruled ? rule.sides[0] : null, s1 = ruled ? rule.sides[1] : null;
+        const left = x => ordered.filter((r, k) => !used[k] && k !== i && rule.classOf(r) === x).length;
+        const tiers = mode === 'tiers' ? (side === rule.any ? (left(s0) >= left(s1) ? [s0, s1, rule.any] : [s1, s0, rule.any]) : [side === s0 ? s1 : s0, rule.any]).map(x => r => rule.classOf(r) === x)
+          : mode === 'compliant' ? [r => rule.ok(a1, r)] : [() => true];
+        if (mode === 'tiers' || mode === 'compliant') tiers.push(r => rule.classOf(r) === side); // the last resort on the same side, marked below
         let j = -1, samePattern = false;
         const pick = tier => { let m = partner(r => tier(r) && r.pattern !== a1.pattern && !seen.has(r.pattern) && canPair(a1, r)); if (m < 0) m = partner(r => tier(r) && r.pattern !== a1.pattern && canPair(a1, r)); if (m < 0) { m = partner(r => tier(r) && canPair(a1, r)); samePattern = m >= 0; } return m; };
         for (const tier of tiers) { j = pick(tier); if (j >= 0) break; }
         if (j < 0) continue;
         used[i] = used[j] = true;
         seen.add(a1.pattern); seen.add(ordered[j].pattern);
-        pairs.push({ a1, a2: ordered[j], samePattern, sameRegion: !!total && !regionsPair(a1, ordered[j]) });
+        pairs.push({ a1, a2: ordered[j], samePattern, oneSide: ruled && !rule.ok(a1, ordered[j]) }); // oneSide (1.1.27, 1.1.29): the pair stays on one side of the focus's pairing rule
       }
       return pairs;
     };
@@ -597,7 +615,7 @@
       const cands = kept.map((pr, k) => {
         const pats = new Set(without(k).reduce((a, q) => a.concat(q.a1.pattern, q.a2.pattern), []));
         return { k, lost: (pats.has(pr.a1.pattern) ? 0 : 1) + (pats.has(pr.a2.pattern) || pr.a2.pattern === pr.a1.pattern ? 0 : 1) };
-      }).sort((x, y) => ((kept[y.k].sameRegion ? 1 : 0) - (kept[x.k].sameRegion ? 1 : 0)) || (x.lost - y.lost) || (y.k - x.k)); // 1.1.27: a Total body pair that stayed in one region goes first; then the fewest patterns lost; ties go to the lighter end
+      }).sort((x, y) => ((kept[y.k].oneSide ? 1 : 0) - (kept[x.k].oneSide ? 1 : 0)) || (x.lost - y.lost) || (y.k - x.k)); // 1.1.27, 1.1.29: a pair that stayed on one side of the focus's pairing rule (one region of Total body; one side of Lower body) goes first; then the fewest patterns lost; ties go to the lighter end
       const drop = cands.find(c => holds(without(c.k))) || cands.find(c => c.k === kept.length - 1);
       kept.splice(drop.k, 1);
     }
@@ -723,7 +741,7 @@
     const items = [];
     const maxPairs = Math.floor(pool.length / 2);
     let roundsPerPair = [];
-    const total = ctx.sel.focus === 'total';
+    const rule = pairRule(ctx.sel.focus); // the pairing rule the focus adds (1.1.27 Total body, 1.1.29 Lower body), or null
     /* Ramp-up (workout-rules.md §8, decision 3 of 2026-11-12): one minute inside the block before each barbell lift's first set, taken
        from the block's minutes. Fewer minutes can mean fewer rounds and so one pair fewer, dropped from the lighter end; the count settles.
        Caps (workout-rules.md §8, decision 4 of 2026-11-12): at most maxRoundsPerPair rounds per pair, or per exercise in straight sets;
@@ -738,13 +756,14 @@
         break;
       }
       const cap = cfg.maxRoundsPerPair * Math.max(1, pairs.length), capped = R > cap;
-      return { pairs, ramp, rawR: R, R: capped ? cap : R, capped, work: (capped ? cap : R) * roundLen, oneRegion: pairs.filter(p => p.sameRegion).length, patterns: new Set(pairs.reduce((a, p) => a.concat(p.a1.pattern, p.a2.pattern), [])).size };
+      return { pairs, ramp, rawR: R, R: capped ? cap : R, capped, work: (capped ? cap : R) * roundLen, oneSide: pairs.filter(p => p.oneSide).length, patterns: new Set(pairs.reduce((a, p) => a.concat(p.a1.pattern, p.a2.pattern), [])).size };
     };
     /* 1.1.27 (Stephen's report of 2026-12-06): a Total body block is paired three ways (formPairs) and each way is settled; the block kept is the one that
        holds the most working minutes (the rounds' minutes, not the ramp-up's, which would favour a second barbell lift), then the fewest pairs left in one region, then the most distinct patterns, then the earlier way. Judged after the trim,
        because the pairing that looks best before the ramp-up minutes cut a pair can keep a second deadlift that another way would have dropped. */
-    const ways = (total ? ['tiers', 'compliant', 'pattern'] : [null]).map(mode => settle(maxPairs < 1 ? [] : orderByLoad(formPairs(ordered, P0, ctx.usedPatterns, mode))));
-    const chosen = ways.reduce((b, w) => !b || (w.rawR >= minR && b.rawR < minR) || (w.rawR >= minR && b.rawR >= minR && (w.work > b.work || (w.work === b.work && (w.oneRegion < b.oneRegion || (w.oneRegion === b.oneRegion && w.patterns > b.patterns))))) ? w : b, null);
+    /* 1.1.29 (Stephen's decision of 2026-12-06): a Lower body block goes the same three ways under its own rule (a squat or lunge with a hinge), judged the same way. */
+    const ways = (rule ? ['tiers', 'compliant', 'pattern'] : [null]).map(mode => settle(maxPairs < 1 ? [] : orderByLoad(formPairs(ordered, P0, ctx.usedPatterns, mode, rule))));
+    const chosen = ways.reduce((b, w) => !b || (w.rawR >= minR && b.rawR < minR) || (w.rawR >= minR && b.rawR >= minR && (w.work > b.work || (w.work === b.work && (w.oneSide < b.oneSide || (w.oneSide === b.oneSide && w.patterns > b.patterns))))) ? w : b, null);
     let pairs = chosen.pairs;
     const single = pairs.length ? null : ordered[0];
     if (!pairs.length && !single) return bail();
@@ -764,7 +783,7 @@
       pairs.forEach((pr, p) => {
         const rounds = base + (p < extra ? 1 : 0), L = String.fromCharCode(65 + p);
         if (pr.samePattern) ctx.notes.push('Pair ' + L + ': both exercises are ' + pr.a1.pattern + ' movements; no other pattern fits this selection (rule §8, pairing).');
-        if (pr.sameRegion) ctx.notes.push('Pair ' + L + ': both exercises are ' + regionOf(pr.a1) + '-body movements; no ' + (regionOf(pr.a1) === 'upper' ? 'lower' : 'upper') + '-body or whole-body row is left for this selection (rule §8, pairing: for Total body, an upper with a lower).'); // 1.1.27
+        if (pr.oneSide) ctx.notes.push('Pair ' + L + ': ' + rule.note(rule.classOf(pr.a1))); // 1.1.27 (Total body), 1.1.29 (Lower body): the pair stayed on one side of the focus's pairing rule
         items.push(withSets(item(L + '1', pr.a1, rampText(pr.a1) + prescribe(pr.a1, type, rounds, rest)), rounds),
           withSets(item(L + '2', pr.a2, rampText(pr.a2) + prescribe(pr.a2, type, rounds, rest)), rounds));
         roundsPerPair.push(rounds);
@@ -1135,8 +1154,9 @@
     const segType = seg.type || sel.type;
     let base = seg.kind === 'cardio' ? poolFor(library, sel, 'cardio', segType) : poolFor(library, sel, sel.focus, segType);
     if (seg.kind !== 'cardio' && sel.focus === 'total') base = base.concat(upperLowerRows(library, sel, segType).filter(r => !base.some(b => b.name === r.name)));
+    const rule = pairRule(sel.focus); // the pairing rule the focus adds (1.1.27 Total body, 1.1.29 Lower body), or null
     const sameClass = (a, b) => a.loadClass === b.loadClass || (a.loadClass !== 'barbell' && b.loadClass !== 'barbell'); // 1.1.28 (the team's second review of 1.1.12, item 10, relayed by Stephen; confirmed with the recommendation, 2026-12-05): a swap may cross load classes, except barbell, whose ramp-up minute would change the sum
-    const fits = r => r.name !== cur.name && !usedNames.has(r.name) && (seg.kind === 'cardio' || (r.pattern === cur.pattern && sameClass(cur, r))) && (!partner || canPair(partner, r)) && (!partner || sel.focus !== 'total' || !regionsPair(partner, cur) || regionsPair(partner, r)); // 1.1.27: a Total body pair that holds an upper with a lower keeps it through a swap
+    const fits = r => r.name !== cur.name && !usedNames.has(r.name) && (seg.kind === 'cardio' || (r.pattern === cur.pattern && sameClass(cur, r))) && (!partner || canPair(partner, r)) && (!partner || !rule || !rule.ok(partner, cur) || rule.ok(partner, r)); // 1.1.27, 1.1.29: a pair that meets the focus's pairing rule (an upper with a lower; a squat or lunge with a hinge) keeps it through a swap
     const cands = base.filter(fits).sort((a, b) => a.index - b.index);
     return { sel, segs, seg, k, cur, base, segType, cands };
   }
@@ -1337,7 +1357,7 @@
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,
     validateSelections, validateGoal, validateLogRow, checkLogRow, serializeLog, parseLog,
-    allowedExercises, buildWorkout, nearestFit, fitAlternatives, FitError, FILLER_CAP_MIN, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, regionOf, regionsPair, loadRank,
+    allowedExercises, buildWorkout, nearestFit, fitAlternatives, FitError, FILLER_CAP_MIN, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, regionOf, regionsPair, groupOf, groupsPair, pairRule, loadRank,
     ENERGY, AREAS, SORENESS, PAIN, FOCUS_AREAS, validateCheckIn, checkInDecision, SAFETY_LINE,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
     performSteps, shownFrom, shownBefore, setsDone, lastSessionTemplate, templateCandidates,

@@ -505,7 +505,7 @@
     } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
   });
 
-  await check('U46', 'no repeated movement pattern in the main block while the pool offers another (1.1.22, the team\'s second review of 1.1.12, item 6, relayed by Stephen and confirmed with the recommendation on 2026-12-05): the full-gym hour of Total body · Strength that showed two deadlifts and two thrusters on 5 December now shows four patterns, as does 60 · Full gym · Lower body · Strength; over the 1,650 default selections dated 5 December every build audits clean, 1,088 build and 562 are refused (1,078 and 572 in 1.1.21: none newly refused), and a first segment repeats a pattern its pool could have avoided only where the barbell pairs\' ramp-up minutes leave no other choice; from 1.1.27 a Total body block takes the regions first (§8, an upper with a lower), so a repeat whose pairs all hold an upper with a lower or a whole-body row is listed apart, not counted', 'Total body 4 patterns, one deadlift, one thruster; Lower body 4 patterns; 1,088 build, 562 refused, 0 violations; avoidable repeats 0; the Total body repeats listed apart all hold the regions', () => {
+  await check('U46', 'no repeated movement pattern in the main block while the pool offers another (1.1.22, the team\'s second review of 1.1.12, item 6, relayed by Stephen and confirmed with the recommendation on 2026-12-05): the full-gym hour of Total body · Strength that showed two deadlifts and two thrusters on 5 December now shows four patterns, as does 60 · Full gym · Lower body · Strength; over the 1,650 default selections dated 5 December every build audits clean, 1,088 build and 562 are refused (1,078 and 572 in 1.1.21: none newly refused), and a first segment repeats a pattern its pool could have avoided only where the barbell pairs\' ramp-up minutes leave no other choice; from 1.1.27 a Total body block takes the regions first (§8, an upper with a lower), so a repeat whose pairs all hold an upper with a lower or a whole-body row is listed apart, not counted; from 1.1.29 a Lower body block takes its sides first (§8, a squat or lunge with a hinge; a jump counts with the squat and the lunge, an isolation row with either), and its repeats are listed apart the same way', 'Total body 4 patterns, one deadlift, one thruster; Lower body 4 patterns; 1,088 build, 562 refused, 0 violations; avoidable repeats 0; the repeats listed apart all hold their focus\'s pairing rule', () => {
     const D = '2026-12-05';
     const pats = w => new Set(w.main.items.map(i => i.pattern)).size;
     const mon = E.buildWorkout(lib, sel(60, 'full-gym', 'total', 'strength'), [], D), low = E.buildWorkout(lib, sel(60, 'full-gym', 'lower', 'strength'), [], D);
@@ -518,11 +518,11 @@
       const seg = (w.main.segments || [w.main])[0]; if (seg.kind !== 'pairs') return;
       const p = seg.items.map(i => i.pattern), distinct = new Set(p).size, poolPats = new Set(E.allowedExercises(lib, s).pool.map(r => r.pattern)).size;
       if (distinct < Math.min(p.length, poolPats)) { // 1.1.27: in a Total body block the regions come first (§8, an upper with a lower); a repeat whose pairs all hold the regions is the price of that rule, listed apart
-        const rows = seg.items.map(i => E.findRow(lib, i.name)); let regions = f.key === 'total'; for (let k = 0; k + 1 < rows.length; k += 2) if (!E.regionsPair(rows[k], rows[k + 1])) regions = false;
-        (regions ? excused : avoidable).push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key);
+        const rows = seg.items.map(i => E.findRow(lib, i.name)), rule = E.pairRule(f.key); let ruled = !!rule; if (rule) for (let k = 0; k + 1 < rows.length; k += 2) if (!rule.ok(rows[k], rows[k + 1])) ruled = false; // 1.1.29: the Lower body rule (a squat or lunge with a hinge) counts the same way
+        (ruled ? excused : avoidable).push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key);
       }
     }))));
-    return { actual: 'Total body: ' + names.join(' | ') + ' (' + pats(mon) + ' patterns, deadlifts ' + dead + ', thrusters ' + thr + '); Lower body: ' + low.main.items.map(i => i.pattern).join('/') + ' (' + pats(low) + '); ' + build + ' build, ' + refused + ' refused, ' + viol + ' violations; avoidable repeats ' + avoidable.length + (avoidable.length ? ' (' + avoidable.join(', ') + ')' : '') + '; Total body repeats whose pairs all hold the regions (1.1.27) ' + excused.length + (excused.length ? ' (' + excused.join(', ') + ')' : ''),
+    return { actual: 'Total body: ' + names.join(' | ') + ' (' + pats(mon) + ' patterns, deadlifts ' + dead + ', thrusters ' + thr + '); Lower body: ' + low.main.items.map(i => i.pattern).join('/') + ' (' + pats(low) + '); ' + build + ' build, ' + refused + ' refused, ' + viol + ' violations; avoidable repeats ' + avoidable.length + (avoidable.length ? ' (' + avoidable.join(', ') + ')' : '') + '; repeats whose pairs all hold the focus\'s pairing rule (1.1.27 Total body, 1.1.29 Lower body) ' + excused.length + (excused.length ? ' (' + excused.join(', ') + ')' : ''),
       pass: pats(mon) === 4 && dead === 1 && thr === 1 && pats(low) === 4 && build === 1088 && refused === 562 && viol === 0 && avoidable.length === 0 };
   });
 
@@ -643,6 +643,37 @@
       });
     }))));
     return { actual: items + ' items; without a swap ' + noneNew + ' (same-class rule: ' + noneOld + '; ' + gained + ' gained); barbell crossings ' + crossBarbell + '; pattern changes ' + patternChanged + '; sums broken ' + sumBroken + '; violations ' + viol + (vs.length ? ' (' + vs.join(' | ') + ')' : ''), pass: items > 0 && gained > 0 && noneNew < noneOld && crossBarbell === 0 && patternChanged === 0 && sumBroken === 0 && viol === 0 };
+  });
+
+  await check('U53', 'Lower body pairs a squat or lunge with a hinge (workout-rules.md §8, pairing, as worded on 2026-10-04; built 1.1.29 on Stephen\'s decision of 2026-12-06, "Confirm both, go with your recommendations"; a jump counts with the squat and the lunge and an isolation row pairs with either, team proposals as row 34): over the Lower body default selections dated 6 October with rotation starts 0 to 5, every pair holds a squat, lunge or jump with a hinge, or an isolation row, or the first lines say that the pair stayed on one side; no main block of pairs is all one side without saying so; no pair stays on one side while an unused row of the other side could have joined it; on start 0 every swap offered for a row of a compliant pair keeps the pair compliant; 30 · Dumbbells only · Lower body · Strength dated 6 December, which paired the Bulgarian split squat with the single-leg squat to chair in 1.1.28, holds a hinge row', 'no pair breaks the rule unsaid; no one-side block unsaid; 0 avoidable; 0 swaps break a compliant pair; the 6 December case holds a hinge row', () => {
+    let builds = 0, pairs = 0, compliant = 0, noted = 0, broken = 0, avoidable = 0, oneSide = 0, oneSideUnsaid = 0, lungeSquat = 0, swapsChecked = 0, swapsBroken = 0; const sample = [];
+    const side = name => E.groupOf(E.findRow(lib, name));
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.TYPES.forEach(ty => { for (let off = 0; off < 6; off++) {
+      const s = sel(t, e.key, 'lower', ty.key); let w; try { w = E.buildWorkout(lib, s, [], TODAY, { startOffset: off }); } catch (err) { continue; }
+      builds++;
+      const used = new Set(w.main.items.map(i => i.name)), said = /both exercises are (squat or lunge|hinge) movements/.test(w.notes.join(' '));
+      let anyPairs = false, allOneSide = true;
+      (w.main.segments || [w.main]).forEach(sg => {
+        if (sg.kind !== 'pairs' || sg.single) return; anyPairs = true;
+        for (let k = 0; k + 1 < sg.items.length; k += 2) {
+          pairs++;
+          const a = E.findRow(lib, sg.items[k].name), b = E.findRow(lib, sg.items[k + 1].name), L = (/^([A-Z])/.exec(sg.items[k].tag) || [])[1];
+          if (E.groupsPair(a, b)) {
+            compliant++; allOneSide = false;
+            if (off === 0) [a, b].forEach((row, m) => E.swapCandidates(lib, w, row.name).forEach(c => { swapsChecked++; if (!E.groupsPair(m === 0 ? b : a, E.findRow(lib, c))) { swapsBroken++; if (sample.length < 3) sample.push('swap ' + row.name + ' → ' + c + ' (' + t + ' ' + e.key + ' ' + ty.key + ')'); } }));
+            continue;
+          }
+          if ([a.pattern, b.pattern].sort().join('+') === 'lunge+squat') lungeSquat++;
+          const other = E.allowedExercises(lib, s).pool.filter(r => !used.has(r.name) && E.groupOf(r) !== E.groupOf(a) && E.groupOf(r) !== 'either' && E.canPair(a, r));
+          if (other.length) { avoidable++; if (sample.length < 3) sample.push(t + ' ' + e.key + ' ' + ty.key + '/' + off + ': ' + a.name + ' + ' + b.name + ' while ' + other[0].name + ' waited'); }
+          if (w.notes.some(n => n.indexOf('Pair ' + L + ': both exercises are ' + (E.groupOf(a) === 'knee' ? 'squat or lunge' : 'hinge') + ' movements') === 0)) noted++;
+          else { broken++; if (sample.length < 3) sample.push(t + ' ' + e.key + ' ' + ty.key + '/' + off + ': ' + a.name + ' + ' + b.name); }
+        }
+      });
+      if (anyPairs && allOneSide) { oneSide++; if (!said) oneSideUnsaid++; }
+    } })));
+    const dec = E.buildWorkout(lib, sel(30, 'dumbbells-only', 'lower', 'strength'), [], '2026-12-06', { startOffset: 0 }), decRows = dec.main.items.map(i => i.name + ' [' + side(i.name) + ']'), decOk = dec.main.items.some(i => side(i.name) === 'hip') && dec.main.items.some(i => side(i.name) === 'knee');
+    return { actual: builds + ' Lower body builds, ' + pairs + ' pairs: ' + compliant + ' hold a squat, lunge or jump with a hinge or include an isolation row, ' + noted + ' stay on one side and say so, ' + broken + ' break the rule unsaid, ' + avoidable + ' avoidable by the rows alone, ' + lungeSquat + ' pair a lunge with a squat; ' + oneSide + ' one-side blocks, ' + oneSideUnsaid + ' unsaid; ' + swapsChecked + ' swaps checked, ' + swapsBroken + ' break a compliant pair' + (sample.length ? ' (' + sample.join(' | ') + ')' : '') + '; 30 · Dumbbells only · Lower body · Strength, 6 December: ' + decRows.join(' + '), pass: builds > 0 && pairs > 0 && broken === 0 && oneSideUnsaid === 0 && avoidable === 0 && swapsChecked > 0 && swapsBroken === 0 && decOk };
   });
 
   /* ---- exhaustive sweeps ---- */
@@ -1067,6 +1098,14 @@
     const regs = w ? w.main.items.map(i => E.regionOf(E.findRow(lib, i.name))) : [], names = w ? w.main.items.map(i => i.name) : [];
     const ok = !!w && regs.length === 2 && regs.includes('lower') && regs.includes('upper') && names.every(n => card.indexOf(n) >= 0) && !/both exercises are (upper|lower)-body/.test(card);
     return { actual: 'main block: ' + names.map((n, k) => n + ' [' + regs[k] + ']').join(' + ') + (/both exercises are (upper|lower)-body/.test(card) ? '; the card says the pair stayed in one region' : '; no one-region note'), pass: ok };
+  });
+  await check('S24', 'SCREEN a Lower body session pairs a squat or lunge with a hinge (Stephen\'s decision of 2026-12-06; 1.1.29): 30 · Dumbbells only · Lower body · Strength, Build', 'the built card names a hinge row beside the squat or lunge row, and no first line says the pair stayed on one side', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(30, 'dumbbells-only', 'lower', 'strength'); await app.tap(/^Build the 30/);
+    const w = app.state().pending && app.state().pending.result, card = squash(app.$('resultArea').innerText);
+    const sides = w ? w.main.items.map(i => E.groupOf(E.findRow(lib, i.name))) : [], names = w ? w.main.items.map(i => i.name) : [];
+    const ok = !!w && sides.length === 2 && sides.includes('knee') && sides.includes('hip') && names.every(n => card.indexOf(n) >= 0) && !/both exercises are (squat or lunge|hinge) movements/.test(card);
+    return { actual: 'main block: ' + names.map((n, k) => n + ' [' + sides[k] + ']').join(' + ') + (/both exercises are (squat or lunge|hinge) movements/.test(card) ? '; the card says the pair stayed on one side' : '; no one-side note'), pass: ok };
   });
   closeApp();
 
