@@ -543,6 +543,19 @@
       pass: notes > 0 && bad.length === 0 && fits > 0 && badFit.length === 0 && lines.length === 8 && badLines.length === 0 && tplNotes.length > 0 && badTpl.length === 0 && leftOut && notUsed };
   });
 
+  await check('U48', 'the reduction can be declined (1.1.24, the team\'s second review of 1.1.12, item 8b, relayed by Stephen and confirmed with the recommendation on 2026-12-05): with energy 2 and keepFull the build keeps the same exercises with the rounds of the unreduced build and no easy movement, the line names the declined reduction and the rule, the record marks it kept; keepFull changes nothing when the check-in does not reduce; a rest or a stop is still refused with keepFull', 'same exercises; rounds equal the unreduced build; easy 0; kept true; line says declined, rule §9; energy 4 unchanged; rest and stop still throw', () => {
+    const s = sel(60, 'full-gym', 'lower', 'strength');
+    const base = E.buildWorkout(lib, s, [], TODAY), red = E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 2 } }), kept = E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 2 }, keepFull: true });
+    const same = eq(kept.main.items.map(i => i.name), red.main.items.map(i => i.name)), rounds = eq(kept.main.items.map(i => i.sets), base.main.items.map(i => i.sets));
+    const v = E.audit(kept, lib);
+    const plain = E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 4 }, keepFull: true }), plainBase = E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 4 } });
+    let rest = false, stop = false;
+    try { E.buildWorkout(lib, s, [], TODAY, { checkIn: { energy: 1 }, keepFull: true }); } catch (e) { rest = e instanceof RangeError; }
+    try { E.buildWorkout(lib, s, [], TODAY, { checkIn: { pain: 'yes' }, keepFull: true }); } catch (e) { stop = e instanceof RangeError; }
+    return { actual: 'same exercises ' + same + '; rounds ' + kept.main.items.map(i => i.sets).join('/') + ' (unreduced ' + base.main.items.map(i => i.sets).join('/') + ', reduced ' + red.main.items.map(i => i.sets).join('/') + '); easy ' + (kept.main.easyMinutes || 0) + '; kept ' + kept.checkIn.kept + '; line "' + kept.notes[0] + '"; violations: ' + (v.join('; ') || 'none') + '; energy 4 unchanged ' + (plain.text === plainBase.text) + '; rest throws ' + rest + ', stop throws ' + stop,
+      pass: same && rounds && !kept.main.easyMinutes && kept.checkIn.kept === true && /declined at your tap/.test(kept.notes[0]) && /\(rule §9/.test(kept.notes[0]) && v.length === 0 && kept.check.sum === kept.check.total && plain.text === plainBase.text && !plain.checkIn.kept && rest && stop };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
@@ -908,6 +921,23 @@
     const second = names(app.state().pending.result), t = app.$('toast').textContent;
     const ok = asked && same1 && /Replace this workout\?/.test(q) && kept && second !== first && /Built another/.test(t);
     return { actual: 'asked ' + asked + ', unchanged ' + same1 + '; "' + q.slice(0, 60) + '"; keep → unchanged ' + kept + '; yes → ' + (second !== first ? 'replaced' : 'SAME') + ' "' + t.slice(0, 50) + '"', pass: ok };
+  });
+  await check('S20', 'SCREEN the reduction can be declined (1.1.24, the team\'s second review relayed by Stephen): energy 2, Build, "Build it unreduced", then "Build it reduced, as the check-in suggests", then unreduced again and Done', 'the reduced card carries the button; the unreduced build keeps the exercises with the full rounds and says the reduction was declined; the reverse control brings the reduction back; the logged row\'s note says "reduction declined: energy 2"', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength');
+    app.doc.querySelector('#energyChips .chip[data-key="2"]').click(); await sleep(150);
+    await app.tap(/^Build the 45/);
+    const names = w => w.main.items.map(i => i.name).join(', '), sets = w => w.main.items.map(i => i.sets).join('/');
+    const red = app.state().pending.result, redLine = (red.notes || [])[0] || '', hadBtn = !!app.$('keepFullBtn');
+    await app.tap('keepFullBtn');
+    const full = app.state().pending.result, fullLine = (full.notes || [])[0] || '', backBtn = !!app.$('reduceBtn');
+    const sameNames = names(full) === names(red), moreRounds = full.main.items.every((it, i) => it.sets >= red.main.items[i].sets) && sets(full) !== sets(red), noEasy = !full.main.easyMinutes;
+    await app.tap('reduceBtn');
+    const again = app.state().pending.result, reducedAgain = sets(again) === sets(red) && !!app.$('keepFullBtn');
+    await app.tap('keepFullBtn'); await app.tap('Done');
+    const s = app.state(), r = s.log[0] || {};
+    const ok = hadBtn && /one round fewer/.test(redLine) && sameNames && moreRounds && noEasy && /declined at your tap/.test(fullLine) && backBtn && reducedAgain && s.log.length === 1 && r.status === 'done' && r.note === 'reduction declined: energy 2';
+    return { actual: 'button ' + (hadBtn ? 'offered' : 'ABSENT') + '; reduced ' + sets(red) + ' → unreduced ' + sets(full) + ', same exercises ' + sameNames + ', easy ' + (full.main.easyMinutes || 0) + '; line "' + fullLine.slice(0, 80) + '"; back ' + (reducedAgain ? 'reduced again' : 'NOT reduced') + '; logged ' + (r.status || 'none') + ' "' + (r.note || '') + '"', pass: ok };
   });
   closeApp();
 

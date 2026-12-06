@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.23'; // 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.24'; // 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -639,7 +639,7 @@
     }
     else if (action === 'reduce') line = why + ': one round fewer on every pair and circuit; the minutes freed are easy movement (rule §9, reduce).';
     else line = why + ': a rest day is offered' + (alternatives.length ? ', or ' + alternatives.map(focusLabel).join(' or ') + ', which the soreness does not touch' : '') + '. You decide; nothing is logged (rule §9, offer rest).';
-    return { action, reasons, line, alternatives, answered, energy, pain, soreness: sore };
+    return { action, reasons, why, line, alternatives, answered, energy, pain, soreness: sore };
   }
   /* Reduce: one round fewer on every pair (never below MIN_PAIR_ROUNDS) and on every circuit (never below its minimum). Returns the minutes freed. */
   function reduceRounds(main, library) {
@@ -964,7 +964,8 @@
     if (opts && opts.checkIn !== undefined) {
       const d = checkInDecision(sel, opts.checkIn);
       if (d.action === 'rest' || d.action === 'stop') throw new RangeError((d.action === 'stop' ? 'Pain or injury reported; no workout is built. ' : 'The check-in offers rest; no workout is built. ') + d.line);
-      if (d.action === 'reduce') {
+      const keepFull = d.action === 'reduce' && !!opts.keepFull; // 1.1.24 (the team's second review of 1.1.12, item 8b, relayed by Stephen): the reduction declined at his tap; the check-in is still named on the card and in the record
+      if (d.action === 'reduce' && !keepFull) {
         const freed = reduceRounds(main, library);
         main.easyMinutes = freed;
         main.minutesUsed = main.segments.reduce((a, s) => a + s.minutesUsed, 0);
@@ -977,8 +978,8 @@
         main.items = [].concat.apply([], main.segments.map(s => s.items)); main.used = main.items.map(i => i.name);
         if (main.segments.length === 1) ['rounds', 'roundsPerPair', 'intro'].forEach(k => { if (k in main.segments[0]) main[k] = main.segments[0][k]; });
       }
-      checkIn = { answers: unanswered(opts.checkIn) ? null : opts.checkIn, decision: d };
-      ctx.notes.unshift(d.line);
+      checkIn = { answers: unanswered(opts.checkIn) ? null : opts.checkIn, decision: d, kept: keepFull };
+      ctx.notes.unshift(keepFull ? d.why + ': the reduction (one round fewer on every pair and circuit) was offered and declined at your tap; the full workout is kept (rule §9, reduce: you decide).' : d.line);
     }
     /* The cap (1.1.10, review H-01): the minutes no segment fills, less the check-in's easy movement, may not exceed FILLER_CAP_MIN; otherwise nothing is built
        and the error carries what fits and the nearest shorter session that does, for the screen to offer. He decides; the app never pads. */

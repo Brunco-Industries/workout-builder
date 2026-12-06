@@ -325,7 +325,7 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   const ST = loadState();
-  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null }, result: null, stale: false, swapping: false, goalEditing: false, importUndo: null, pics: false };
+  const S = { sel: { time: null, equipment: null, machines: [], focus: null, type: null }, result: null, stale: false, swapping: false, goalEditing: false, importUndo: null, pics: false, keepFull: false };
   if (ST.setup) { // the last set-up comes back; the workout itself does not, so nothing stale can be logged
     S.sel.time = ST.setup.time; S.sel.equipment = ST.setup.equipment; S.sel.focus = ST.setup.focus; S.sel.type = ST.setup.type;
     S.sel.machines = S.sel.equipment ? rememberedMachines(S.sel.equipment) : [];
@@ -408,7 +408,7 @@
     list.forEach(([key], i) => { const b = c.children[i]; b.setAttribute('aria-pressed', isOn(key) ? 'true' : 'false'); b.onclick = () => onTap(key); });
   }
   S.allow = { mixed: false, typeChange: false }; // what he accepted for this selection (1.1.11, review H-08): a mixed block or a type change; any change of selection asks again
-  function changed() { if (S.result) S.stale = true; S.swapping = false; S.offset = 0; S.allow = { mixed: false, typeChange: false }; rememberSetup(); renderSelectors(); renderBuild(); renderResult(); renderLog(); }
+  function changed() { if (S.result) S.stale = true; S.swapping = false; S.offset = 0; S.keepFull = false; S.allow = { mixed: false, typeChange: false }; rememberSetup(); renderSelectors(); renderBuild(); renderResult(); renderLog(); }
   /* Time: a stepper in 5-minute steps with quick picks. Only values in E.TIMES can be produced; validation is unchanged. */
   function renderTime() {
     const c = $('timeChips');
@@ -515,7 +515,7 @@
   const progressLine = ip => 'A workout is in progress (step ' + ip.step + ', ' + ip.sets + ' set' + (ip.sets === 1 ? '' : 's') + ' recorded). Resume it, log it, or dismiss it first.';
   function buildNow(template) {
     const ip = inProgress(); if (ip) { toast(progressLine(ip)); renderResult(); return; }
-    S.offset = 0; S.askAnother = false; // a fresh build starts the rotation where the day and the log put it; "build another" moves it on from there
+    S.offset = 0; S.askAnother = false; S.keepFull = false; // a fresh build starts the rotation where the day and the log put it; "build another" moves it on from there; a fresh build applies the check-in's reduction again (1.1.24)
     let decision;
     try { decision = E.checkInDecision(S.sel, S.checkIn); } catch (e) { toast('Check-in: ' + e.message); return; }
     if (decision.action === 'rest' || decision.action === 'stop') { // §9: no workout is built; he decides, and nothing is logged; pain or injury (1.1.9): stop and see a professional
@@ -537,6 +537,19 @@
     const r = $('resultArea'); if (r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   $('buildBtn').onclick = () => buildNow(null);
+  /* 1.1.24 (the team's second review of 1.1.12, item 8b, relayed by Stephen; confirmed with the recommendation): the reduced workout can be built unreduced at his tap,
+     the same exercises with the full rounds; the check-in stays on the card and in the record, and the logged row says the reduction was declined. The reverse control brings the reduction back. */
+  function rebuildKeep(keepFull) {
+    if (S.stale || !S.result) return;
+    const ip = inProgress(); if (ip) { toast(progressLine(ip)); return; }
+    let next;
+    try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: S.offset || 0, checkIn: S.checkIn, sessions: ST.sessions, template: S.template || undefined, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange, keepFull }); }
+    catch (e) { toast('Could not rebuild: ' + e.message); return; }
+    S.keepFull = keepFull; S.result = next; S.stale = false; S.swapping = false; S.askAnother = false; ST.lastId = null;
+    ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type }, result: S.result }; S.offered = false;
+    saveState(); renderResult(); renderLog();
+    toast(keepFull ? 'Built unreduced: the full rounds. The check-in stays on the record.' : 'Built reduced again, as the check-in suggests.');
+  }
   $('templateBtn').onclick = () => { const tpl = S.sel.focus ? E.lastSessionTemplate(ST.log, ST.sessions, S.sel.focus) : null; if (tpl) buildNow({ names: tpl.exercises, date: tpl.date, rowId: tpl.rowId, type: tpl.type }); };
 
   /* The warm-up's ramp-up item carries `of`, the first main exercise (1.0.1): the line names it and, with the pictures on, shows that exercise's pictures and description after its own. */
@@ -577,6 +590,7 @@
       '<p class="safety">' + esc(w.safety || E.SAFETY_LINE) + '</p>' + // the standing line opens the card (1.1.16, Stephen's report: at the end it sat a screen below the pinned log bar)
       (anyPics ? '<p class="sub"><button type="button" class="linkbtn" id="picsBtn">' + (S.pics ? 'Hide pictures and descriptions' : 'Show pictures and descriptions') + '</button>' + (S.pics ? ' · generated illustrations of each move with the team\'s description, not reviewed by a professional; never a target' : '') + '</p>' : '') +
       w.notes.map(n => '<div class="subst">' + esc(n) + '</div>').join('') +
+      (!S.stale && w.checkIn && w.checkIn.decision && w.checkIn.decision.action === 'reduce' ? (w.checkIn.kept ? '<p><button type="button" class="btn ghost small" id="reduceBtn">Build it reduced, as the check-in suggests</button></p>' : '<p><button type="button" class="btn ghost small" id="keepFullBtn">Build it unreduced</button> <span class="small">The same exercises with the full rounds. The check-in stays on the card and in the record; you decide (rule §9).</span></p>') : '') + // 1.1.24 (the team's second review, item 8b)
       '<section class="block"><h4>Warm-up <span class="min">' + b.warmup + ' min</span></h4>' + list(w.warmup) + '</section>' +
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
       '<section class="block"><h4>Cool-down <span class="min">' + b.cooldown + ' min</span></h4>' + list(w.cooldown.stretch) +
@@ -588,6 +602,8 @@
     if ($('dismissBtn')) $('dismissBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; S.askAnother = false; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
     if ($('dismissProgressBtn')) $('dismissProgressBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; S.performed = null; S.stale = false; S.askAnother = false; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
     if ($('picsBtn')) $('picsBtn').onclick = () => { S.pics = !S.pics; renderResult(); };
+    if ($('keepFullBtn')) $('keepFullBtn').onclick = () => rebuildKeep(true);
+    if ($('reduceBtn')) $('reduceBtn').onclick = () => rebuildKeep(false);
     if ($('startBtn')) $('startBtn').onclick = startPerform;
     if ($('anotherBtn')) $('anotherBtn').onclick = () => { // 1.1.21 (the team's second review, relayed by Stephen): Build another asks first, because the workout on screen is unlogged and a replaced one can no longer be logged (decision 19)
       if (S.stale || !S.result) return;
@@ -602,7 +618,7 @@
       const used = S.result.main.items.length;
       const offset = (S.offset || 0) + used;
       let next;
-      try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: offset, checkIn: S.checkIn, sessions: ST.sessions, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange }); }
+      try { next = E.buildWorkout(LIB, S.sel, ST.log, today(), { startOffset: offset, checkIn: S.checkIn, sessions: ST.sessions, allowMixed: S.allow.mixed, allowTypeChange: S.allow.typeChange, keepFull: S.keepFull }); }
       catch (e) { if (e && e.fit) { S.result = null; S.template = null; ST.pending = null; S.offered = false; saveState(); renderFit(e, null); renderLog(); return; } toast('Could not build another: ' + e.message); return; }
       S.offset = offset; S.result = next; S.stale = false; S.swapping = false; ST.lastId = null;
       ST.pending = { date: today(), sel: { time: S.sel.time, equipment: S.sel.equipment, machines: S.sel.machines.slice(), focus: S.sel.focus, type: S.sel.type }, result: S.result }; S.offered = false;
@@ -804,7 +820,7 @@
     const row = {
       id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: w.selections.time, equipment: w.selections.equipment,
       focus: swapped ? swapped.focus : w.selections.focus, type: swapped ? swapped.type : (w.header.typeChanged ? w.main.types[0] : w.selections.type), // a type change he accepted at build time (1.1.11) is recorded as trained, the selection in the note
-      status, actual_min: '', note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : ''].filter(Boolean).join('; ')
+      status, actual_min: '', note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
     };
     const errs = E.checkLogRow(row); // the format and the status rules, the same as an import (1.1.3)
     if (errs.length) { toast('Not recorded: ' + errs[0]); return; }
