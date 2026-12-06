@@ -556,6 +556,24 @@
       pass: same && rounds && !kept.main.easyMinutes && kept.checkIn.kept === true && /declined at your tap/.test(kept.notes[0]) && /\(rule §9/.test(kept.notes[0]) && v.length === 0 && kept.check.sum === kept.check.total && plain.text === plainBase.text && !plain.checkIn.kept && rest && stop };
   });
 
+  await check('U49', 'a refused selection offers the focuses and the types that build as asked at the same time (1.1.25, the team\'s second review of 1.1.12, item 9, relayed by Stephen and confirmed with the recommendation on 2026-12-05): over the 1,650 default selections dated 5 December, every refusal carries fit.alternatives equal to what builds with no type change and no mix at that time and equipment; the refusals with at least one alternative are counted; 25 · Basic gym · Upper body · Power lists at least one focus and one type', 'every refusal agrees with the direct builds and has at least one alternative; the 25-minute case lists a focus and a type', () => {
+    const D = '2026-12-05'; let refused = 0, disagree = 0, withAlt = 0, missing = 0; const sample = [];
+    const builds = s => { try { E.buildWorkout(lib, s, [], D, { noFit: true }); return true; } catch (e) { return false; } };
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
+      const s = sel(t, e.key, f.key, ty.key);
+      try { E.buildWorkout(lib, s, [], D); } catch (err) {
+        if (!(err instanceof E.FitError)) return; refused++;
+        const a = err.fit.alternatives; if (!a) { missing++; return; }
+        const fo = E.FOCUS.map(x => x.key).filter(k => k !== f.key && builds(Object.assign({}, s, { focus: k }))), tp = E.TYPES.map(x => x.key).filter(k => k !== ty.key && builds(Object.assign({}, s, { type: k })));
+        if (!eq(a.focuses, fo) || !eq(a.types, tp)) { disagree++; if (sample.length < 3) sample.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key); }
+        if (a.focuses.length || a.types.length) withAlt++;
+      }
+    }))));
+    let c = null; try { E.buildWorkout(lib, sel(25, 'basic-gym', 'upper', 'power'), [], D); } catch (err) { c = err.fit; }
+    const cAlt = c && c.alternatives ? c.alternatives : { focuses: [], types: [] };
+    return { actual: refused + ' refusals; ' + missing + ' without the list; ' + disagree + ' disagree' + (sample.length ? ' (' + sample.join(', ') + ')' : '') + '; ' + withAlt + ' with at least one alternative; 25 · Basic gym · Upper body · Power → focuses ' + cAlt.focuses.join(', ') + '; types ' + cAlt.types.join(', '), pass: refused > 0 && missing === 0 && disagree === 0 && withAlt === refused && cAlt.focuses.length > 0 && cAlt.types.length > 0 };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
@@ -938,6 +956,18 @@
     const s = app.state(), r = s.log[0] || {};
     const ok = hadBtn && /one round fewer/.test(redLine) && sameNames && moreRounds && noEasy && /declined at your tap/.test(fullLine) && backBtn && reducedAgain && s.log.length === 1 && r.status === 'done' && r.note === 'reduction declined: energy 2';
     return { actual: 'button ' + (hadBtn ? 'offered' : 'ABSENT') + '; reduced ' + sets(red) + ' → unreduced ' + sets(full) + ', same exercises ' + sameNames + ', easy ' + (full.main.easyMinutes || 0) + '; line "' + fullLine.slice(0, 80) + '"; back ' + (reducedAgain ? 'reduced again' : 'NOT reduced') + '; logged ' + (r.status || 'none') + ' "' + (r.note || '') + '"', pass: ok };
+  });
+  await check('S21', 'SCREEN a refused selection offers other focuses and types (1.1.25, the team\'s second review relayed by Stephen): 25 · Basic gym · Upper body · Power, Build, tap a focus chip, then Build', 'the fit card carries focus and type chips; a chip changes the selection and builds nothing; Build then builds the new focus', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.tap('30'); await app.tap('−5'); await app.tap(E.EQUIPMENT.find(e => e.key === 'basic-gym').label); await app.tap(E.FOCUS.find(x => x.key === 'upper').label); await app.tap(E.TYPES.find(x => x.key === 'power').label); await app.tap(/^Build the 25/); // 25 is not a quick pick: 30, then 5 minutes less
+    const card = squash(app.$('resultArea').innerText), fChips = Array.from(app.doc.querySelectorAll('#resultArea .chip[data-focus]')), tChips = Array.from(app.doc.querySelectorAll('#resultArea .chip[data-type]'));
+    const offers = /these build as asked/.test(card), nothing = !app.state().pending;
+    const pick = fChips[0] ? fChips[0].getAttribute('data-focus') : null; if (fChips[0]) { fChips[0].click(); await sleep(150); }
+    const afterChip = !app.state().pending && squash(app.$('resultArea').innerText) === '' && /^Build the 25/.test(app.$('buildBtn').textContent);
+    await app.tap(/^Build the 25/);
+    const p = app.state().pending, w = p && p.result, title = squash((app.doc.querySelector('#resultArea .title') || {}).textContent || '');
+    const ok = offers && fChips.length > 0 && tChips.length > 0 && nothing && !!pick && afterChip && !!w && w.selections.focus === pick && new RegExp('^' + E.focusLabel(pick)).test(title);
+    return { actual: 'fit card ' + (offers ? 'offers' : 'DOES NOT offer') + ' ' + fChips.length + ' focus and ' + tChips.length + ' type chips; nothing built ' + nothing + '; chip → ' + pick + ', card cleared ' + afterChip + '; Build → "' + title + '"', pass: ok };
   });
   closeApp();
 

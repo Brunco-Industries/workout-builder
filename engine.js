@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.24'; // 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.25'; // 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -915,7 +915,7 @@
     if ((type !== sel.type || ae.addedEndurance) && !(opts && opts.allowTypeChange)) {
       const change = type !== sel.type ? focusLabel(sel.focus) + ' · ' + typeLabel(type) : focusLabel(sel.focus) + ' · ' + typeLabel(sel.type) + ' with ' + focusShort(sel.focus) + ' endurance rows added';
       throw new FitError(selectionText(sel) + (ae.base.length ? ' has only one exercise in the library.' : ' has no exercise in the library.') + ' The app can build ' + change + ' instead. Nothing is changed without your tap (rule §4, nearest-valid steps 2 and 4).',
-        { kind: 'type', time: sel.time, chosenType: sel.type, deliveredType: type, addedEndurance: !!ae.addedEndurance, offerLabel: 'Build ' + change, template: !!(opts && opts.template) });
+        { kind: 'type', time: sel.time, chosenType: sel.type, deliveredType: type, addedEndurance: !!ae.addedEndurance, offerLabel: 'Build ' + change, template: !!(opts && opts.template), alternatives: (opts && opts.noFit) ? null : fitAlternatives(library, sel, log, today, opts) });
     }
     /* A template (story 6): its exercises, in order, as the first pool; the rotation is off; what the equipment or the type refuses is left out and named. */
     const tpl = opts && opts.template && Array.isArray(opts.template.names) ? opts.template : null;
@@ -949,6 +949,7 @@
           const mixedOpts = Object.assign({}, opts || {}, { allowMixed: true });
           try { const m = buildWorkout(library, sel, log, today, Object.assign({}, mixedOpts, { noFit: true })); f.mixedType = m.header.type; f.offerLabel = 'Build as ' + m.header.type; }
           catch (e2) { f.mixedNearest = nearestFit(library, sel, log, today, mixedOpts); if (f.mixedNearest) { try { f.mixedNearestType = buildWorkout(library, Object.assign({}, sel, { time: f.mixedNearest }), log, today, Object.assign({}, mixedOpts, { noFit: true })).header.type; } catch (e3) { f.mixedNearest = null; } } }
+          f.alternatives = fitAlternatives(library, sel, log, today, opts); // 1.1.25
         }
         e.message = typeLabel(type) + ' rows for ' + focusLabel(sel.focus) + ' under ' + equipLabel(sel.equipment) + ' run out after ' + f.rows + ' exercise' + (f.rows === 1 ? '' : 's') + ': ' + f.workMinutes + ' min of the ' + b.main + '-min main block, ' + f.left + ' min unfilled. Nothing is changed without your tap (rule §8, the fill and the 3-minute cap).';
       }
@@ -986,7 +987,7 @@
     const spare = main.remainder - (main.easyMinutes || 0);
     if (spare > FILLER_CAP_MIN) {
       const fit = { kind: 'fill', time: sel.time, mainMinutes: b.main, workMinutes: main.minutesUsed, spare, cap: FILLER_CAP_MIN, nearestTime: null, template: !!tpl };
-      if (!(opts && opts.noFit)) fit.nearestTime = nearestFit(library, sel, log, today, opts);
+      if (!(opts && opts.noFit)) { fit.nearestTime = nearestFit(library, sel, log, today, opts); fit.alternatives = fitAlternatives(library, sel, log, today, opts); } // 1.1.25: what builds as asked at this time
       throw new FitError('Only ' + main.minutesUsed + ' min of work fits the ' + b.main + '-min main block for ' + selectionText(sel) + ': ' + spare + ' min would be set-up and change-over, above the ' + FILLER_CAP_MIN + ' min allowed. ' +
         (fit.nearestTime ? 'The nearest session that fills is ' + fit.nearestTime + ' minutes.' : (tpl ? 'Add exercises, or choose a shorter time.' : 'No shorter time fills either; choose other equipment, another focus or another type.')) + ' (Rule §8, the 3-minute cap.)', fit);
     }
@@ -1018,6 +1019,13 @@
     return w;
   }
 
+  /* 1.1.25 (the team's second review of 1.1.12, item 9, relayed by Stephen; confirmed with the recommendation): the other focuses, and the other types, that build as asked
+     at the same time and equipment, with no type change and no mix, for the fit card to offer as chips that set the selection; he taps Build himself. Each is a full build that is not itself allowed to search. */
+  function fitAlternatives(library, sel, log, today, opts) {
+    const inner = Object.assign({}, opts || {}, { noFit: true, allowMixed: false, allowTypeChange: false, template: undefined, keepFull: false });
+    const builds = s => { try { buildWorkout(library, s, log, today, inner); return true; } catch (e) { return false; } };
+    return { focuses: FOCUS.map(f => f.key).filter(k => k !== sel.focus && builds(Object.assign({}, sel, { focus: k }))), types: TYPES.map(t => t.key).filter(k => k !== sel.type && builds(Object.assign({}, sel, { type: k }))) };
+  }
   /* The nearest shorter session that fills within the cap, for the same selection and options; null when none does. Each try is a full build that is not itself allowed to search. */
   function nearestFit(library, sel, log, today, opts) {
     const inner = Object.assign({}, opts || {}, { noFit: true });
@@ -1267,7 +1275,7 @@
     blockMinutes, parseISO, isDate, addDays, mondayOf, dayIndex, todayIn, longDate,
     weeklyCount, lastTrained, focusCount,
     validateSelections, validateGoal, validateLogRow, checkLogRow, serializeLog, parseLog,
-    allowedExercises, buildWorkout, nearestFit, FitError, FILLER_CAP_MIN, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, loadRank,
+    allowedExercises, buildWorkout, nearestFit, fitAlternatives, FitError, FILLER_CAP_MIN, workoutText, audit, swapExercise, swapCandidates, wholeBodyLift, canPair, loadRank,
     ENERGY, AREAS, SORENESS, PAIN, FOCUS_AREAS, validateCheckIn, checkInDecision, SAFETY_LINE,
     SESSION_FIELDS, FEELS, UNITS, validateSessionRow, serializeSessions, parseSessions, sessionRowsFromWorkout, performedText, feelLabel, hasDetail, lastTime, bestPerExercise, bestText, rotationStart,
     performSteps, shownFrom, shownBefore, setsDone, lastSessionTemplate, templateCandidates,

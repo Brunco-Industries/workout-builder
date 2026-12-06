@@ -489,8 +489,14 @@
     if (f.offerLabel) b += '<button type="button" class="btn" id="fitAllowBtn">' + esc(f.offerLabel) + '</button>';
     if (isMixed && !f.offerLabel && f.mixedNearest) b += '<button type="button" class="btn" id="fitMixedTimeBtn">Build the ' + f.mixedNearest + '-minute workout as ' + esc(f.mixedNearestType) + '</button>';
     if (f.nearestTime) b += '<button type="button" class="btn' + (f.offerLabel || f.mixedNearest ? ' ghost' : '') + '" id="fitTimeBtn">Build the ' + f.nearestTime + '-minute ' + (isMixed ? E.typeLabel(f.type) + ' ' : '') + 'workout' + (isMixed ? '' : ' instead') + '</button>';
+    const alt = f.alternatives || { focuses: [], types: [] }; // 1.1.25 (the team's second review, item 9): what builds as asked at this time, as chips that set the selection; he taps Build himself
+    if (alt.focuses.length || alt.types.length) b += '<p class="hint">At ' + f.time + ' minutes with ' + esc(E.equipLabel(S.sel.equipment)) + ' these build as asked (rule §4, the pool for each focus and type). A chip sets the selection; nothing is built until you tap Build.</p><div class="chips">' +
+      alt.focuses.map(k => '<button type="button" class="chip" data-focus="' + esc(k) + '">' + esc(E.focusLabel(k)) + ' · ' + esc(E.typeLabel(S.sel.type)) + '</button>').join('') +
+      alt.types.map(k => '<button type="button" class="chip" data-type="' + esc(k) + '">' + esc(E.focusLabel(S.sel.focus)) + ' · ' + esc(E.typeLabel(k)) + '</button>').join('') + '</div>';
     b += '<p class="small">Nothing was built or logged. ' + (f.template ? 'Or add exercises to the template, or change the selection.' : 'Or change the equipment, the focus or the type.') + '</p></div>';
     $('resultArea').innerHTML = b;
+    $('resultArea').querySelectorAll('.chip[data-focus]').forEach(c => c.onclick = () => { S.sel.focus = c.getAttribute('data-focus'); changed(); toast('Focus set to ' + E.focusLabel(S.sel.focus) + '. Tap Build.'); });
+    $('resultArea').querySelectorAll('.chip[data-type]').forEach(c => c.onclick = () => { S.sel.type = c.getAttribute('data-type'); changed(); toast('Type set to ' + E.typeLabel(S.sel.type) + '. Tap Build.'); });
     const keepAllow = () => { const k = Object.assign({}, S.allow); changed(); S.allow = k; };
     if ($('fitAllowBtn')) $('fitAllowBtn').onclick = () => { if (isType) S.allow.typeChange = true; else S.allow.mixed = true; buildNow(template); };
     if ($('fitMixedTimeBtn')) $('fitMixedTimeBtn').onclick = () => { S.sel.time = f.mixedNearest; keepAllow(); S.allow.mixed = true; buildNow(template); };
