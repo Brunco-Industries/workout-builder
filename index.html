@@ -515,7 +515,7 @@
   const progressLine = ip => 'A workout is in progress (step ' + ip.step + ', ' + ip.sets + ' set' + (ip.sets === 1 ? '' : 's') + ' recorded). Resume it, log it, or dismiss it first.';
   function buildNow(template) {
     const ip = inProgress(); if (ip) { toast(progressLine(ip)); renderResult(); return; }
-    S.offset = 0; // a fresh build starts the rotation where the day and the log put it; "build another" moves it on from there
+    S.offset = 0; S.askAnother = false; // a fresh build starts the rotation where the day and the log put it; "build another" moves it on from there
     let decision;
     try { decision = E.checkInDecision(S.sel, S.checkIn); } catch (e) { toast('Check-in: ' + e.message); return; }
     if (decision.action === 'rest' || decision.action === 'stop') { // §9: no workout is built; he decides, and nothing is logged; pain or injury (1.1.9): stop and see a professional
@@ -582,16 +582,23 @@
       '<section class="block"><h4>Cool-down <span class="min">' + b.cooldown + ' min</span></h4>' + list(w.cooldown.stretch) +
         '<div class="core"><h5>Core <span class="min">' + w.cooldown.core.minutes + ' min</span></h5>' + list(w.cooldown.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.cooldown.core.tail) + '</p></div></section>' +
       (S.stale ? '' : '<p><button type="button" class="btn" id="startBtn">' + (ST.pending && ST.pending.perform ? 'Resume the workout (step ' + (ST.pending.perform.i + 1) + ')' : 'Start the workout') + '</button><span class="small">One exercise at a time, with the rests and intervals timed. What you enter is kept with the entry; nothing is assumed.</span></p>') +
-      (S.stale || w.template ? '' : '<p><button type="button" class="btn ghost small" id="anotherBtn">Build another</button> <span class="small">Different exercises for the same choices: the rotation moves on by the ' + w.main.items.length + ' used here, and only the workout on screen can be logged.</span></p>') +
+      (S.stale || w.template ? '' : S.askAnother ? '<p class="stale-note">Replace this workout? It has not been logged, and a replaced workout can no longer be logged. <button type="button" class="btn ghost small" id="anotherYesBtn">Yes, build another</button> <button type="button" class="btn ghost small" id="anotherKeepBtn">Keep this one</button></p>' : '<p><button type="button" class="btn ghost small" id="anotherBtn">Build another</button> <span class="small">Different exercises for the same choices: the rotation moves on by the ' + w.main.items.length + ' used here. It asks first, because a replaced workout can no longer be logged.</span></p>') +
       '<div class="meta"><div>Last trained ' + esc(w.header.focus) + ': <b>' + (lt ? esc(E.longDate(lt)) : 'no record yet') + '</b></div>' +
       '<div>This week: <b>' + count + (ST.goal !== null ? ' of ' + ST.goal : '') + '</b> workouts' + (ST.goal === null ? ' logged · no goal set yet' : '') + '</div></div></div>';
-    if ($('dismissBtn')) $('dismissBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
-    if ($('dismissProgressBtn')) $('dismissProgressBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; S.performed = null; S.stale = false; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
+    if ($('dismissBtn')) $('dismissBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; S.askAnother = false; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
+    if ($('dismissProgressBtn')) $('dismissProgressBtn').onclick = () => { ST.pending = null; S.offered = false; S.result = null; S.performed = null; S.stale = false; S.askAnother = false; saveState(); renderResult(); renderLog(); toast('Dismissed. Nothing was logged.'); };
     if ($('picsBtn')) $('picsBtn').onclick = () => { S.pics = !S.pics; renderResult(); };
     if ($('startBtn')) $('startBtn').onclick = startPerform;
-    if ($('anotherBtn')) $('anotherBtn').onclick = () => { // decision 19: the rotation moves on by the exercises the build on screen used
+    if ($('anotherBtn')) $('anotherBtn').onclick = () => { // 1.1.21 (the team's second review, relayed by Stephen): Build another asks first, because the workout on screen is unlogged and a replaced one can no longer be logged (decision 19)
       if (S.stale || !S.result) return;
       const ip = inProgress(); if (ip) { toast(progressLine(ip)); return; } // 1.1.18: never over a workout in progress
+      S.askAnother = true; renderResult();
+    };
+    if ($('anotherKeepBtn')) $('anotherKeepBtn').onclick = () => { S.askAnother = false; renderResult(); };
+    if ($('anotherYesBtn')) $('anotherYesBtn').onclick = () => { // decision 19: the rotation moves on by the exercises the build on screen used
+      if (S.stale || !S.result) return;
+      S.askAnother = false;
+      const ip = inProgress(); if (ip) { toast(progressLine(ip)); renderResult(); return; }
       const used = S.result.main.items.length;
       const offset = (S.offset || 0) + used;
       let next;

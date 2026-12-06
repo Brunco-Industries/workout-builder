@@ -856,6 +856,21 @@
     const ok = /rest day is offered/i.test(head) && offered && s.log.length === 1 && r.status === 'skipped' && r.note === 'rest day offered: energy 1; nothing was built' && r.date === E.todayIn() && r.actual_min === '' && /Skipped does not count/.test(card) && /0 of 3/.test(strip) && !s.pending;
     return { actual: 'card "' + head + '"; button ' + (offered ? 'offered' : 'ABSENT') + '; entry ' + (r.status || 'none') + ' "' + (r.note || '') + '" on ' + r.date + '; card "' + card.slice(0, 50) + '"; strip "' + strip.slice(0, 30) + '"', pass: ok };
   });
+  await check('S19', 'SCREEN Build another asks first (1.1.21, the team\'s second review relayed by Stephen): Build, tap Build another, Keep this one; then Build another, Yes', 'the first tap replaces nothing and shows the question; Keep this one leaves the same workout; Yes, build another replaces it and the rotation moves on', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const names = w => w.main.items.map(i => i.name).join(', ');
+    const first = names(app.state().pending.result);
+    await app.tap('anotherBtn');
+    const asked = !!app.$('anotherYesBtn') && !!app.$('anotherKeepBtn'), same1 = names(app.state().pending.result) === first;
+    const q = squash((app.doc.querySelector('#resultArea .stale-note') || {}).textContent || '');
+    await app.tap('anotherKeepBtn');
+    const kept = names(app.state().pending.result) === first && !!app.$('anotherBtn') && !app.$('anotherYesBtn');
+    await app.tap('anotherBtn'); await app.tap('anotherYesBtn');
+    const second = names(app.state().pending.result), t = app.$('toast').textContent;
+    const ok = asked && same1 && /Replace this workout\?/.test(q) && kept && second !== first && /Built another/.test(t);
+    return { actual: 'asked ' + asked + ', unchanged ' + same1 + '; "' + q.slice(0, 60) + '"; keep → unchanged ' + kept + '; yes → ' + (second !== first ? 'replaced' : 'SAME') + ' "' + t.slice(0, 50) + '"', pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */
