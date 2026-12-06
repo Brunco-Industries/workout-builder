@@ -627,6 +627,24 @@
     const bw = E.buildWorkout(lib, sel(15, 'bodyweight-only', 'total', 'strength'), [], TODAY), bwRegs = bw.main.items.map(i => i.name + ' [' + region(i.name) + ']'), bwOk = bw.main.items.some(i => region(i.name) === 'lower');
     return { actual: builds + ' Total body builds, ' + pairs + ' pairs: ' + compliant + ' hold an upper with a lower or a whole-body row, ' + noted + ' stay in one region and say so, ' + broken + ' break the rule unsaid; ' + oneRegion + ' one-region blocks, ' + oneRegionUnsaid + ' unsaid; ' + swapsChecked + ' swaps checked, ' + swapsBroken + ' break a compliant pair' + (sample.length ? ' (' + sample.join(' | ') + ')' : '') + '; 15 · Bodyweight only · Total body · Strength: ' + bwRegs.join(' + '), pass: builds > 0 && pairs > 0 && broken === 0 && oneRegionUnsaid === 0 && swapsBroken === 0 && swapsChecked > 0 && bwOk };
   });
+  await check('U52', 'a swap may cross load classes except barbell (1.1.28, the team\'s second review of 1.1.12, item 10, relayed by Stephen and confirmed with the recommendation on 2026-12-05): over every main exercise of the default builds at 30 and 60 min, rows with a swap gain against same-class swapping; a swapped-in row keeps the pattern (outside the Cardio focus, where any cardio option may stand in, as before), never crosses into or out of barbell, the sum and the minutes hold, the pairs stay in load order and every swapped workout audits clean', 'fewer items without a swap than under same-class swapping; 0 barbell crossings; 0 pattern changes outside Cardio; 0 violations; sums hold', () => {
+    let items = 0, noneNew = 0, noneOld = 0, gained = 0, viol = 0, crossBarbell = 0, patternChanged = 0, sumBroken = 0; const vs = [];
+    [30, 60].forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
+      const w = tryBuild(sel(t, e.key, f.key, ty.key)); if (!w) return;
+      w.main.items.forEach(it => {
+        items++; const cur = E.findRow(lib, it.name), c = E.swapCandidates(lib, w, it.name), same = c.filter(n => E.findRow(lib, n).loadClass === cur.loadClass);
+        if (!c.length) noneNew++; if (!same.length) noneOld++; if (c.length && !same.length) gained++;
+        if (!c.length) return;
+        const r = E.swapExercise(lib, JSON.parse(JSON.stringify(w)), it.name), sw = r.swaps[r.swaps.length - 1], nr = E.findRow(lib, sw.to);
+        if ((nr.loadClass === 'barbell') !== (cur.loadClass === 'barbell')) crossBarbell++;
+        if (nr.pattern !== cur.pattern && (w.main.segments || [w.main]).find(s => s.items.some(i => i.name === it.name)).kind !== 'cardio') patternChanged++; // under the Cardio focus any cardio option may stand in, as before (the burpee for the bike)
+        const v = E.audit(r, lib); if (v.length) { viol++; if (vs.length < 3) vs.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key + ': ' + it.name + ' → ' + sw.to + ': ' + v.join('; ')); }
+        if (r.check.sum !== r.check.total || r.main.minutesUsed !== w.main.minutesUsed) sumBroken++;
+      });
+    }))));
+    return { actual: items + ' items; without a swap ' + noneNew + ' (same-class rule: ' + noneOld + '; ' + gained + ' gained); barbell crossings ' + crossBarbell + '; pattern changes ' + patternChanged + '; sums broken ' + sumBroken + '; violations ' + viol + (vs.length ? ' (' + vs.join(' | ') + ')' : ''), pass: items > 0 && gained > 0 && noneNew < noneOld && crossBarbell === 0 && patternChanged === 0 && sumBroken === 0 && viol === 0 };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {

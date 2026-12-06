@@ -634,8 +634,9 @@
     };
     el.querySelectorAll('.swapbtn').forEach(b => b.onclick = () => {
       if (S.stale || !S.result) return;
+      const ip = inProgress(); if (ip) { toast(progressLine(ip)); return; } // 1.1.28: a swap may re-order the pairs, which would move the step he is on; log or dismiss first
       const r = E.swapExercise(LIB, S.result, b.getAttribute('data-name'));
-      if (!r) { toast('No other exercise of that pattern and load fits here.'); return; }
+      if (!r) { toast('No other exercise of that pattern fits here.'); return; }
       const sw = r.swaps[r.swaps.length - 1];
       if (S.template) S.template.names = S.template.names.map(n => n === sw.from ? sw.to : n); // the template list follows the swap
       S.result = r; if (ST.pending) ST.pending.result = r; saveState(); renderResult();
