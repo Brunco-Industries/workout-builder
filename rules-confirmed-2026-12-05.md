@@ -116,3 +116,7 @@ Part 2 of the team's N-09 suggestion, at Stephen's word "build both parts". Row 
 | # | Rule, as built | Where it lives | Since | Your verdict |
 |---|---|---|---|---|
 | 37b | The easy movement a reduction leaves (the minutes freed, printed at the end of the main block) is timed in steps of at most 5 minutes, split as evenly as possible (26 minutes: 5, 5, 4, 4, 4, 4; 25: five of 5), each named "Easy movement k of n" with the standing wording (walk, cycle easy or stretch), never one long timer; the card's line says how many steps; the minutes still sum to what the reduction freed, so the session's sum holds | `engine.js` easySteps, performSteps, the main block's tail | 1.1.42 | [PROPOSED] |
+
+## 6 December 2026, last of the night: row 37 confirmed (1.1.43); the finisher stays inside the selected time
+
+Stephen answered **"1 - confirm"** on row 37 (37a, the shorter session offered when the reduction frees more than the cap; 37b, the easy movement in steps of at most 5 minutes), so rows 37a and 37b are confirmed as written and every rule in this record is confirmed again; 1.1.43 makes the comments in `engine.js` say so and changes nothing else. Asked whether the cardio finisher's minutes are inside the total or above it, and told they are inside, taken from the main block (row 35), he answered **"2 - keep it inside the selected time"**: row 35 stands as built, and no add-on is built.
