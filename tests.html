@@ -43,7 +43,7 @@
   const lib = E.parseLibrary(window.EXERCISE_LIBRARY_CSV);
   const TODAY = '2026-10-06'; // Tuesday
   const sel = (time, equipment, focus, type, machines) => ({ time, equipment, focus, type, machines: machines || (E.DEFAULT_MACHINES[equipment] || []).slice() });
-  const names = w => [].concat(w.warmup, w.main.items, w.cooldown.stretch, w.cooldown.core.items).map(i => i.name);
+  const names = w => [].concat(w.warmup, w.main.items, w.core.items, w.cooldown.stretch).map(i => i.name);
   /* The loops over every combination (1.1.10): a selection that does not fill as asked is refused by the engine; tryBuild returns null for it and otherwise builds what he would get after accepting the offer (the type change or the mix allowed), so pairing, order and ramp-up are still checked on those builds. */
   const tryBuild = (s, opts) => { try { return E.buildWorkout(lib, s, [], TODAY, Object.assign({ allowMixed: true, allowTypeChange: true }, opts || {})); } catch (e) { if (e instanceof E.FitError) return null; throw e; } };
   const row = (date, focus, status, extra) => Object.assign({ date, week_start: E.mondayOf(date), time_selected_min: 30, equipment: 'basic-gym', focus, type: 'strength', status, actual_min: '', note: '' }, extra || {});
@@ -52,11 +52,12 @@
   await check('U1', 'parseCSV handles quoted commas and doubled quotes', '[["a, b","c"],["x \\"y\\"","z"]]', () => {
     const r = E.parseCSV('"a, b",c\n"x ""y""",z\n'); return { actual: JSON.stringify(r), pass: eq(r, [['a, b', 'c'], ['x "y"', 'z']]) };
   });
-  await check('U2', 'blockMinutes follows the §3 table', '15→3/9/3/2 · 25→3/19/3/2 · 30→5/20/5/3 · 45→5/35/5/3 · 50→8/34/8/4 · 75→8/59/8/4 · 80→10/60/10/5 · 120→10/100/10/5', () => {
-    const want = { 15: [3, 9, 3, 2], 25: [3, 19, 3, 2], 30: [5, 20, 5, 3], 45: [5, 35, 5, 3], 50: [8, 34, 8, 4], 75: [8, 59, 8, 4], 80: [10, 60, 10, 5], 120: [10, 100, 10, 5] };
+  await check('U2', 'blockMinutes follows the §3 table: warm-up / main / core / cool-down (from 1.1.31 the core is its own block before the cool-down, with the minutes it had as the minimum inside it; the cool-down keeps the rest, stretching only)', '15→3/9/2/1 · 25→3/19/2/1 · 30→5/20/3/2 · 45→5/35/3/2 · 50→8/34/4/4 · 75→8/59/4/4 · 80→10/60/5/5 · 120→10/100/5/5; every time sums; minCore equals core', () => {
+    const want = { 15: [3, 9, 2, 1], 25: [3, 19, 2, 1], 30: [5, 20, 3, 2], 45: [5, 35, 3, 2], 50: [8, 34, 4, 4], 75: [8, 59, 4, 4], 80: [10, 60, 5, 5], 120: [10, 100, 5, 5] };
     const got = {}; let ok = true;
-    Object.keys(want).forEach(k => { const b = E.blockMinutes(+k); got[k] = [b.warmup, b.main, b.cooldown, b.minCore]; if (!eq(got[k], want[k])) ok = false; });
-    return { actual: Object.keys(got).map(k => k + '→' + got[k].join('/')).join(' · '), pass: ok };
+    Object.keys(want).forEach(k => { const b = E.blockMinutes(+k); got[k] = [b.warmup, b.main, b.core, b.cooldown]; if (!eq(got[k], want[k])) ok = false; });
+    const sums = E.TIMES.every(t => { const b = E.blockMinutes(t); return b.warmup + b.main + b.core + b.cooldown === t && b.minCore === b.core; });
+    return { actual: Object.keys(got).map(k => k + '→' + got[k].join('/')).join(' · ') + (sums ? '; every time sums, minCore = core' : '; A SUM OR minCore IS OFF'), pass: ok && sums };
   });
   await check('U3', 'mondayOf: Tue 6 Oct → Mon 5 Oct; Sun 4 Oct → Mon 28 Sep; Mon 5 Oct → itself', '2026-10-05 · 2026-09-28 · 2026-10-05', () => {
     const a = [E.mondayOf('2026-10-06'), E.mondayOf('2026-10-04'), E.mondayOf('2026-10-05')]; return { actual: a.join(' · '), pass: eq(a, ['2026-10-05', '2026-09-28', '2026-10-05']) };
@@ -174,7 +175,7 @@
     const w0 = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY, { startOffset: 0 });
     const wb = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY, { startOffset: -3 });
     const v = E.audit(w2, lib);
-    const sameBlocks = eq([w2.blocks.warmup, w2.blocks.main, w2.blocks.cooldown], [w.blocks.warmup, w.blocks.main, w.blocks.cooldown]);
+    const sameBlocks = eq([w2.blocks.warmup, w2.blocks.main, w2.blocks.core, w2.blocks.cooldown], [w.blocks.warmup, w.blocks.main, w.blocks.core, w.blocks.cooldown]);
     return { actual: w.main.items[0].name + ' → (offset ' + n + ') ' + w2.main.items[0].name + '; blocks ' + (sameBlocks ? 'same' : 'DIFFER') + '; violations: ' + (v.join('; ') || 'none') + '; offset 0 ' + (w0.text === w.text ? 'identical' : 'DIFFERS') + '; offset −3 ' + (wb.text === w.text ? 'identical' : 'DIFFERS') + '; startOffset recorded ' + w2.startOffset,
       pass: w2.main.items[0].name !== w.main.items[0].name && sameBlocks && v.length === 0 && w0.text === w.text && wb.text === w.text && w2.startOffset === n };
   });
@@ -313,14 +314,14 @@
   });
 
   /* ---- Phase 4 cases (Stephen's table) ---- */
-  await check('C1', '15 min · Bodyweight · Core · Endurance', '3 / 9 / 3; ≥2 min core in cool-down; every exercise allowed under BW; audit clean', () => {
+  await check('C1', '15 min · Bodyweight · Core · Endurance', '3 / 9 / 2 / 1 (warm-up / main / core / cool-down, from 1.1.31); the core block holds 2 min before the cool-down; every exercise allowed under BW; audit clean', () => {
     const w = E.buildWorkout(lib, sel(15, 'bodyweight-only', 'core', 'endurance'), [], TODAY); const v = E.audit(w, lib);
-    return { actual: [w.blocks.warmup, w.blocks.main, w.blocks.cooldown].join(' / ') + '; core ' + w.cooldown.core.minutes + '; violations: ' + (v.join('; ') || 'none'), pass: w.blocks.warmup === 3 && w.blocks.main === 9 && w.blocks.cooldown === 3 && w.cooldown.core.minutes >= 2 && v.length === 0 };
+    return { actual: [w.blocks.warmup, w.blocks.main, w.blocks.core, w.blocks.cooldown].join(' / ') + '; core block ' + w.core.minutes + ' min; violations: ' + (v.join('; ') || 'none'), pass: w.blocks.warmup === 3 && w.blocks.main === 9 && w.blocks.core === 2 && w.blocks.cooldown === 1 && w.core.minutes === 2 && v.length === 0 };
   });
-  await check('C2', '120 min · Full gym · Total · Strength', '10 / 100 / 10; ≥5 min core; A1/A2 pairs; 8–12 reps; audit clean', () => {
+  await check('C2', '120 min · Full gym · Total · Strength', '10 / 100 / 5 / 5 (from 1.1.31); the core block holds 5 min; A1/A2 pairs; 8–12 reps; audit clean', () => {
     const w = E.buildWorkout(lib, sel(120, 'full-gym', 'total', 'strength'), [], TODAY); const v = E.audit(w, lib);
     const tags = w.main.items.map(i => i.tag).join(' ');
-    return { actual: [w.blocks.warmup, w.blocks.main, w.blocks.cooldown].join(' / ') + '; core ' + w.cooldown.core.minutes + '; tags ' + tags + '; violations: ' + (v.join('; ') || 'none'), pass: w.blocks.main === 100 && w.cooldown.core.minutes >= 5 && /A1 A2/.test(tags) && v.length === 0 };
+    return { actual: [w.blocks.warmup, w.blocks.main, w.blocks.core, w.blocks.cooldown].join(' / ') + '; core block ' + w.core.minutes + ' min; tags ' + tags + '; violations: ' + (v.join('; ') || 'none'), pass: w.blocks.main === 100 && w.blocks.core === 5 && w.blocks.cooldown === 5 && w.core.minutes === 5 && /A1 A2/.test(tags) && v.length === 0 };
   });
   await check('C3', '30 min · Dumbbells only · Upper · Strength', 'No bench press, seated DB press, bench-supported row or cable row; floor press allowed', () => {
     const w = E.buildWorkout(lib, sel(30, 'dumbbells-only', 'upper', 'strength'), [], TODAY);
@@ -674,6 +675,28 @@
     } })));
     const dec = E.buildWorkout(lib, sel(30, 'dumbbells-only', 'lower', 'strength'), [], '2026-12-06', { startOffset: 0 }), decRows = dec.main.items.map(i => i.name + ' [' + side(i.name) + ']'), decOk = dec.main.items.some(i => side(i.name) === 'hip') && dec.main.items.some(i => side(i.name) === 'knee');
     return { actual: builds + ' Lower body builds, ' + pairs + ' pairs: ' + compliant + ' hold a squat, lunge or jump with a hinge or include an isolation row, ' + noted + ' stay on one side and say so, ' + broken + ' break the rule unsaid, ' + avoidable + ' avoidable by the rows alone, ' + lungeSquat + ' pair a lunge with a squat; ' + oneSide + ' one-side blocks, ' + oneSideUnsaid + ' unsaid; ' + swapsChecked + ' swaps checked, ' + swapsBroken + ' break a compliant pair' + (sample.length ? ' (' + sample.join(' | ') + ')' : '') + '; 30 · Dumbbells only · Lower body · Strength, 6 December: ' + decRows.join(' + '), pass: builds > 0 && pairs > 0 && broken === 0 && oneSideUnsaid === 0 && avoidable === 0 && swapsChecked > 0 && swapsBroken === 0 && decOk };
+  });
+
+  await check('U54', 'the core block comes after the main block and before the cool-down, and the cool-down is stretching only, always last (1.1.31, Stephen\'s instruction of 2026-12-06): every default selection that builds, as asked or from the offer; the minutes, the text the card follows, the PERFORM steps and the audit', 'every build: warm-up + main + core + cool-down = the time; the core block holds the §3 core minutes from rows not flagged cooldown: no; the stretches sum to the cool-down; in the text "Core ·" comes before "Cool-down ·", which is the last block; every Core step precedes every Cool-down step and the step before "done" is a Cool-down step; audit clean', () => {
+    let n = 0, sample = ''; const bad = [];
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
+      const w = tryBuild(sel(t, e.key, f.key, ty.key)); if (!w) return;
+      n++;
+      const b = w.blocks, st = E.performSteps(w, lib), txt = w.text, why = [];
+      const coreI = st.filter(s => s.block === 'Core').map(s => s.index), coolI = st.filter(s => s.block === 'Cool-down').map(s => s.index);
+      const iCore = txt.indexOf('\nCore · '), iCool = txt.indexOf('\nCool-down · '), iCheck = txt.indexOf('\nBlock check: ');
+      const stretchMin = w.cooldown.stretch.reduce((a, i) => a + i.minutes, 0);
+      if (b.warmup + b.main + b.core + b.cooldown !== t) why.push('sum');
+      if (w.core.minutes !== b.core || b.core !== E.blockMinutes(t).minCore) why.push('core minutes');
+      if (w.core.items.some(i => { const r = E.findRow(lib, i.name); return !r || !r.cooldownOk; })) why.push('core row flagged');
+      if (stretchMin !== b.cooldown) why.push('stretch minutes');
+      if (!(iCore > 0 && iCool > iCore && iCheck > iCool && txt.slice(iCool + 1, iCheck).split('\n').slice(1).every(l => /^  /.test(l)))) why.push('text order');
+      if (!(coreI.length && coolI.length && Math.max.apply(null, coreI) < Math.min.apply(null, coolI) && st[st.length - 1].kind === 'done' && st[st.length - 2].block === 'Cool-down')) why.push('step order');
+      if (E.audit(w, lib).length) why.push('audit');
+      if (why.length) bad.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key + ': ' + why.join(', '));
+      if (!sample && t === 30 && e.key === 'dumbbells-only' && f.key === 'upper' && ty.key === 'strength') sample = st.filter(s => s.block === 'Core' || s.block === 'Cool-down').map(s => s.block + ': ' + s.name).join(' → ');
+    }))));
+    return { actual: n + ' builds; ' + bad.length + ' wrong' + (bad.length ? ' (e.g. ' + bad.slice(0, 3).join(' || ') + ')' : '') + '; 30 · Dumbbells only · Upper body · Strength after the main block: ' + sample, pass: n > 1000 && bad.length === 0 && /^Core: .* → Cool-down: /.test(sample) };
   });
 
   /* ---- exhaustive sweeps ---- */
@@ -1106,6 +1129,18 @@
     const sides = w ? w.main.items.map(i => E.groupOf(E.findRow(lib, i.name))) : [], names = w ? w.main.items.map(i => i.name) : [];
     const ok = !!w && sides.length === 2 && sides.includes('knee') && sides.includes('hip') && names.every(n => card.indexOf(n) >= 0) && !/both exercises are (squat or lunge|hinge) movements/.test(card);
     return { actual: 'main block: ' + names.map((n, k) => n + ' [' + sides[k] + ']').join(' + ') + (/both exercises are (squat or lunge|hinge) movements/.test(card) ? '; the card says the pair stayed on one side' : '; no one-side note'), pass: ok };
+  });
+  await check('S25', 'SCREEN the core block before the cool-down, the cool-down last (1.1.31, Stephen\'s instruction of 2026-12-06): choose 30 · Dumbbells only · Upper body · Strength, read the line under Build, tap Build', 'the line says "core 3 min · cool-down 2 min, stretching last"; the card shows Warm-up 5 min, Main block 20 min, Core 3 min, Cool-down 2 min in that order; the Core section holds the core rows, the Cool-down section the stretches', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(30, 'dumbbells-only', 'upper', 'strength');
+    const hint = squash(app.$('splitHint').textContent);
+    await app.tap(/^Build the 30/);
+    const w = app.state().pending && app.state().pending.result;
+    const secs = Array.from(app.doc.querySelectorAll('#resultArea section.block'));
+    const heads = secs.map(s => squash(s.querySelector('h4').textContent));
+    const inSec = (k, items) => !!secs[k] && items.length > 0 && items.every(i => secs[k].innerText.indexOf(i.name) >= 0);
+    const ok = !!w && /core 3 min · cool-down 2 min, stretching last/.test(hint) && eq(heads, ['Warm-up 5 min', 'Main block 20 min', 'Core 3 min', 'Cool-down 2 min']) && inSec(2, w.core.items) && inSec(3, w.cooldown.stretch) && secs[2].classList.contains('core');
+    return { actual: 'hint "' + hint + '"; sections: ' + heads.join(' → ') + (w ? '; core: ' + w.core.items.map(i => i.name).join(', ') + '; cool-down: ' + w.cooldown.stretch.map(i => i.name).join(', ') : '; no workout'), pass: ok };
   });
   closeApp();
 

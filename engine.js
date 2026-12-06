@@ -5,7 +5,7 @@
 (function (root) {
   'use strict';
 
-  const APP_VERSION = '1.1.30'; // 1.1.30: row 34 confirmed, the comments say so; the library gap the Lower body measurement showed stays on Stephen's decision (2026-12-06, "Confirm row 34, leave the library gap"); 1.1.29: a Lower body pair takes a squat or lunge with a hinge, as §8 says; a jump counts with the squat and the lunge and an isolation row pairs with either (team proposals, row 34, confirmed later that day); two rows of one side pair only when nothing else is left, and the first line says so (Stephen's decision, 2026-12-06, "Confirm both, go with your recommendations"); 1.1.28: a swap may cross load classes except barbell; the pairs go back into load order after it (the team's second review of 1.1.12, item 10, relayed by Stephen; confirmed with the recommendation, 2026-12-05); 1.1.27: a Total body pair takes an upper with a lower, as §8 says; two rows of one region pair only when nothing else is left, and the first line says so (Stephen's report, 2026-12-06); 1.1.26: a bodyweight row's step never speaks of a weight and has no load field; the effort wording follows the row, not the equipment (Stephen's report, 2026-12-06); 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
+  const APP_VERSION = '1.1.31'; // 1.1.31: the core block comes after the main block and before the cool-down, and the cool-down is stretching only, always last; the core keeps the minutes it had as the minimum inside the cool-down and the cool-down the rest, so no figure changed (Stephen's instruction of 2026-12-06: "move the core movements to before the cool down and stretching section in the workouts. Stretching and cool down always last"); 1.1.30: row 34 confirmed, the comments say so; the library gap the Lower body measurement showed stays on Stephen's decision (2026-12-06, "Confirm row 34, leave the library gap"); 1.1.29: a Lower body pair takes a squat or lunge with a hinge, as §8 says; a jump counts with the squat and the lunge and an isolation row pairs with either (team proposals, row 34, confirmed later that day); two rows of one side pair only when nothing else is left, and the first line says so (Stephen's decision, 2026-12-06, "Confirm both, go with your recommendations"); 1.1.28: a swap may cross load classes except barbell; the pairs go back into load order after it (the team's second review of 1.1.12, item 10, relayed by Stephen; confirmed with the recommendation, 2026-12-05); 1.1.27: a Total body pair takes an upper with a lower, as §8 says; two rows of one region pair only when nothing else is left, and the first line says so (Stephen's report, 2026-12-06); 1.1.26: a bodyweight row's step never speaks of a weight and has no load field; the effort wording follows the row, not the equipment (Stephen's report, 2026-12-06); 1.1.25: the fit card offers the focuses and types that build as asked at the same time (the team's second review of 1.1.12, item 9, relayed by Stephen, 2026-12-05); 1.1.24: a reduced workout can be built unreduced at his tap (the team's second review of 1.1.12, item 8b, relayed by Stephen, 2026-12-05); 1.1.23: every adaptation line names the rule it applies (the team's second review of 1.1.12, item 8a, relayed by Stephen, 2026-12-05); 1.1.22: no repeated movement pattern in the main block while the pool offers another (the team's second review of 1.1.12, item 6, relayed by Stephen, 2026-12-05); 1.1.21: Build another asks first; 1.1.20: a rest day offered can be logged, like the pain stop (both from the team's second review of 1.1.12, relayed by Stephen, 2026-12-05); before that, the hostile-review fixes (Stephen's verdict of 2026-12-05 on governance/hostile-review-stephen-1.0.0-2026-11.md): 1.1.0 screen tests and the shipped library copy (H-05); 1.1.1 logging after a reload keeps what he entered (H-07); 1.1.2 a set counts once, by its step (H-06); 1.1.3 the statuses constrain the minutes and the exercise rows (H-12); 1.1.4 the import keeps the screen's rules, names identical lines, drops orphaned detail rows and exports formula-safe cells (H-11); 1.1.5 the goal is optional and the strip says when it is met (H-14); 1.1.6 the pictures are stored only after he says so (H-13); 1.1.7 swap shows only where another row fits (H-09); 1.1.8 the check-in counts core for every focus and names soreness it leaves alone (H-03); 1.1.9 the standing safety line is back and the check-in asks about pain or injury (H-02); 1.1.10 no more than 3 min of set-up and change-over: a selection that does not fill is refused with the nearest shorter session offered (H-01); 1.1.11 a type change or a mixed block is offered, never applied unasked (H-08); 1.1.12 the pictures re-checked against the descriptions, eight withdrawn, two descriptions name the chair the row allows (H-10); 1.1.13 the rules confirmed by Stephen, the comments say so (H-15 closed); 1.1.14 the eight withdrawn pictures replaced by the ones he regenerated (H-10); 1.1.15 pain stops the build whatever else is answered (Stephen's report, 2026-12-05); 1.1.16 the safety line opens the workout card and sits in the pinned log bar; 1.1.17 a stop for pain can be logged as a skipped entry, so the record shows it; 1.1.18 a workout in progress is never dropped by Build or Build another without his dismiss; 1.1.19 the record of his confirmation of the rules ships in this repository
   const SPEC_VERSION = '1.6';
 
   /* ---------- allowed values (workout-rules.md §1) ---------- */
@@ -186,7 +186,9 @@
     else if (total <= 45) { w = 5; c = 5; k = 3; }
     else if (total <= 75) { w = 8; c = 8; k = 4; }
     else { w = 10; c = 10; k = 5; }
-    return { warmup: w, main: total - w - c, cooldown: c, minCore: k };
+    // 1.1.31 (Stephen, 2026-12-06): the core is a block of its own after the main block, with the minutes that were its minimum inside the cool-down;
+    // the cool-down keeps the rest, stretching only, always last. The sums are unchanged; `minCore` stays as the floor the audit checks.
+    return { warmup: w, main: total - w - c, core: k, cooldown: c - k, minCore: k };
   }
 
   /* ---------- dates: plain YYYY-MM-DD strings; "today" is the America/Edmonton calendar date ---------- */
@@ -866,7 +868,7 @@
     return { kind: 'cardio', items: [item('', row, text)], alternatives, remainder: main - minutesUsed, minutesUsed, intro, tail, used: [row.name] };
   }
 
-  /* ---------- cool-down: stretching, then the core portion (workout-rules.md §3 and §6) ---------- */
+  /* ---------- the core block, then the cool-down: stretching, always last (workout-rules.md §3 and §6; before 1.1.31 the core closed the cool-down) ---------- */
   function allocate(rows, minutes) {
     if (!rows.length || minutes <= 0) return [];
     const n = Math.min(rows.length, minutes), base = Math.floor(minutes / n), extra = minutes % n;
@@ -874,7 +876,7 @@
   }
   function coreBlock(ctx, minCore, usedNames) {
     const c = TIMING.coolDownCore;
-    const corePool = ctx.library.filter(r => r.focus.includes('core') && r.cooldownOk && rowAllowed(r, ctx.sel.equipment, ctx.sel.machines)); // cooldown: no keeps heart-rate moves out (library review, 2026-11-12)
+    const corePool = ctx.library.filter(r => r.focus.includes('core') && r.cooldownOk && rowAllowed(r, ctx.sel.equipment, ctx.sel.machines)); // cooldown: no keeps heart-rate moves out (library review, 2026-11-12); kept for the core block of 1.1.31, which still leads into the cool-down
     const ordered = corePool.filter(r => r.types.includes('endurance')).concat(corePool.filter(r => !r.types.includes('endurance')));
     const unused = ordered.filter(r => !usedNames.has(r.name));
     const seq = unused.length >= minCore ? unused : unused.concat(ordered.filter(r => usedNames.has(r.name)));
@@ -887,7 +889,7 @@
       if (usedNames.has(row.name)) repeated = true;
       items.push(item('', row, c.stationSeconds + ' s' + (row.perSide ? ', switch sides halfway' : ''), 1));
     }
-    if (repeated) ctx.notes.push('The cool-down core repeats moves from the main block: the core pool for this equipment is used up (rule §3, the core finish).');
+    if (repeated) ctx.notes.push('The core block repeats moves from the main block: the core pool for this equipment is used up (rule §3, the core block).');
     return { minutes: items.length, items, tail: c.changeSeconds + ' s between core moves' };
   }
   function stretchBlock(ctx, minutes, usedNames) {
@@ -1056,9 +1058,9 @@
         (fit.nearestTime ? 'The nearest session that fills is ' + fit.nearestTime + ' minutes.' : (tpl ? 'Add exercises, or choose a shorter time.' : 'No shorter time fills either; choose other equipment, another focus or another type.')) + ' (Rule §8, the 3-minute cap.)', fit);
     }
     const used = new Set(main.used);
-    const core = coreBlock(ctx, b.minCore, used);
+    const core = coreBlock(ctx, b.core, used); // 1.1.31: the core block, after the main block
     core.items.forEach(i => used.add(i.name));
-    const stretch = stretchBlock(ctx, b.cooldown - core.minutes, used);
+    const stretch = stretchBlock(ctx, b.cooldown, used); // the cool-down: stretching only, always last
     stretch.forEach(i => used.add(i.name));
     const warmup = warmupBlock(ctx, b.warmup, type, used);
     nameRampUp(warmup, main);
@@ -1070,14 +1072,14 @@
         total: sel.time, equipment: equipLabel(sel.equipment), machines: (sel.machines || []).slice(),
         showsMachines: sel.equipment in DEFAULT_MACHINES
       },
-      notes: ctx.notes, checkIn, blocks: b, warmup, main, cooldown: { stretch, core },
+      notes: ctx.notes, checkIn, blocks: b, warmup, main, core, cooldown: { stretch }, // 1.1.31: the core is its own block; the cool-down holds the stretches
       effort: sel.focus === 'cardio' ? TIMING.cardio.effort[type] : effortFor(sel, type, main.items.map(i => findRow(library, i.name))),
       safety: SAFETY_LINE // on every workout (1.1.9, review H-02): removed at 0.8.2 on Stephen's instruction, restored at his verdict of 2026-12-05
     };
     w.check = {
-      sum: b.warmup + b.main + b.cooldown, total: sel.time,
+      sum: b.warmup + b.main + b.core + b.cooldown, total: sel.time,
       coreMinutes: core.minutes, minCore: b.minCore,
-      ok: b.warmup + b.main + b.cooldown === sel.time && core.minutes >= b.minCore
+      ok: b.warmup + b.main + b.core + b.cooldown === sel.time && core.minutes >= b.minCore
     };
     w.text = workoutText(w);
     return w;
@@ -1113,12 +1115,12 @@
       if (s.alternatives && s.alternatives.length) L.push('  Also fits: ' + s.alternatives.join(', '));
       if (s.tail) L.push('  ' + s.tail);
     });
-    L.push('Cool-down · ' + w.blocks.cooldown + ' min');
+    L.push('Core · ' + w.blocks.core + ' min'); // 1.1.31: the core block before the cool-down
+    w.core.items.forEach(i => L.push('  ' + i.name + ' · ' + i.text));
+    L.push('  ' + w.core.tail);
+    L.push('Cool-down · ' + w.blocks.cooldown + ' min'); // stretching only, always last
     w.cooldown.stretch.forEach(i => L.push('  ' + i.name + ' · ' + i.text));
-    L.push('  Core · ' + w.cooldown.core.minutes + ' min');
-    w.cooldown.core.items.forEach(i => L.push('    ' + i.name + ' · ' + i.text));
-    L.push('  ' + w.cooldown.core.tail);
-    L.push('Block check: ' + w.blocks.warmup + ' + ' + w.blocks.main + ' + ' + w.blocks.cooldown + ' = ' + w.check.sum + ' min' + (w.check.sum === w.check.total ? ' ✓' : ' ✗') +
+    L.push('Block check: ' + w.blocks.warmup + ' + ' + w.blocks.main + ' + ' + w.blocks.core + ' + ' + w.blocks.cooldown + ' = ' + w.check.sum + ' min' + (w.check.sum === w.check.total ? ' ✓' : ' ✗') +
       ' · core ' + w.check.coreMinutes + ' ≥ ' + w.check.minCore + (w.check.coreMinutes >= w.check.minCore ? ' ✓' : ' ✗'));
     L.push(w.safety || SAFETY_LINE); // the standing line closes the text (1.1.9)
     return L.join('\n');
@@ -1148,7 +1150,7 @@
     segs.forEach(s => { if (seg) return; const i = s.items.findIndex(it => it.name === name); if (i >= 0) { seg = s; k = i; } });
     const cur = seg ? findRow(library, name) : null;
     if (!cur) return null;
-    const usedNames = new Set([].concat(w.warmup, w.main.items, w.cooldown.stretch, w.cooldown.core.items).map(i => i.name));
+    const usedNames = new Set([].concat(w.warmup, w.main.items, w.core.items, w.cooldown.stretch).map(i => i.name));
     let partner = null;
     if (seg.kind === 'pairs') { const m = /^([A-Z])([12])$/.exec(seg.items[k].tag); const other = m && seg.items.find(it => it.tag === m[1] + (m[2] === '1' ? '2' : '1')); partner = other ? findRow(library, other.name) : null; }
     const segType = seg.type || sel.type;
@@ -1199,7 +1201,7 @@
   }
   /* The rows he may add to a template build: allowed for the focus and the block's type, not already in the workout. */
   function templateCandidates(library, sel, w) {
-    const used = new Set([].concat(w.warmup, w.main.items, w.cooldown.stretch, w.cooldown.core.items).map(i => i.name).concat(w.template ? w.template.names : [])); // nor what the template already lists, used or not
+    const used = new Set([].concat(w.warmup, w.main.items, w.core.items, w.cooldown.stretch).map(i => i.name).concat(w.template ? w.template.names : [])); // nor what the template already lists, used or not
     const type = (w.main.segments && w.main.segments[0] && w.main.segments[0].type) || sel.type;
     let base = sel.focus === 'cardio' ? poolFor(library, sel, 'cardio', type) : poolFor(library, sel, sel.focus, type);
     if (sel.focus === 'total') base = base.concat(upperLowerRows(library, sel, type).filter(r => !base.some(b => b.name === r.name)));
@@ -1262,11 +1264,11 @@
         if (easyMin > 0) push({ kind: 'easy', block: label, name: 'Easy movement', seconds: easyMin * 60, text: 'walk, cycle easy or stretch (from the check-in)' });
       }
     });
-    (w.cooldown.stretch || []).forEach(i => push({ kind: 'timed', block: 'Cool-down', name: i.name, seconds: i.minutes * 60, text: i.text, cue: cueOf(i.name) }));
-    (w.cooldown.core.items || []).forEach((i, k, arr) => {
-      push({ kind: 'work', block: 'Cool-down · core', name: i.name, seconds: cc.stationSeconds, text: i.text, cue: cueOf(i.name) });
-      if (k < arr.length - 1) push({ kind: 'change', block: 'Cool-down · core', name: 'Change over', seconds: cc.changeSeconds, text: 'next: ' + arr[k + 1].name });
+    ((w.core && w.core.items) || []).forEach((i, k, arr) => { // 1.1.31 (Stephen, 2026-12-06): the core block before the cool-down
+      push({ kind: 'work', block: 'Core', name: i.name, seconds: cc.stationSeconds, text: i.text, cue: cueOf(i.name) });
+      if (k < arr.length - 1) push({ kind: 'change', block: 'Core', name: 'Change over', seconds: cc.changeSeconds, text: 'next: ' + arr[k + 1].name });
     });
+    (w.cooldown.stretch || []).forEach(i => push({ kind: 'timed', block: 'Cool-down', name: i.name, seconds: i.minutes * 60, text: i.text, cue: cueOf(i.name) })); // stretching, always last
     push({ kind: 'done', block: 'Done', name: 'Workout complete' });
     return steps;
   }
@@ -1289,16 +1291,17 @@
   function audit(w, library) {
     const v = [];
     const sel = w.selections, b = w.blocks;
-    if (b.warmup + b.main + b.cooldown !== sel.time) v.push('blocks do not sum to the selected time');
+    if (b.warmup + b.main + b.core + b.cooldown !== sel.time) v.push('blocks do not sum to the selected time');
     const warmMin = w.warmup.reduce((a, i) => a + i.minutes, 0);
     if (warmMin !== b.warmup) v.push('warm-up items sum to ' + warmMin + ', not ' + b.warmup);
     if (w.main.minutesUsed + w.main.remainder !== b.main) v.push('main block does not account for its minutes');
     const spareMin = (w.main.remainder || 0) - (w.main.easyMinutes || 0); // the cap (1.1.10, review H-01): never more than FILLER_CAP_MIN min of set-up and change-over
     if (spareMin > FILLER_CAP_MIN) v.push('main block carries ' + spareMin + ' min of set-up and change-over, above the cap of ' + FILLER_CAP_MIN);
     const stretchMin = w.cooldown.stretch.reduce((a, i) => a + i.minutes, 0);
-    if (stretchMin + w.cooldown.core.minutes !== b.cooldown) v.push('cool-down items sum to ' + (stretchMin + w.cooldown.core.minutes) + ', not ' + b.cooldown);
-    if (w.cooldown.core.minutes < b.minCore) v.push('core ' + w.cooldown.core.minutes + ' min is below the minimum ' + b.minCore);
-    const all = [].concat(w.warmup, w.main.items, w.cooldown.stretch, w.cooldown.core.items);
+    if (stretchMin !== b.cooldown) v.push('cool-down items sum to ' + stretchMin + ', not ' + b.cooldown);
+    if (w.core.minutes !== b.core) v.push('the core block holds ' + w.core.minutes + ' min, not ' + b.core); // 1.1.31: its own block
+    if (w.core.minutes < b.minCore) v.push('core ' + w.core.minutes + ' min is below the minimum ' + b.minCore);
+    const all = [].concat(w.warmup, w.main.items, w.core.items, w.cooldown.stretch);
     all.forEach(i => {
       const row = findRow(library, i.name);
       if (!row) v.push('"' + i.name + '" is not in the library');
@@ -1306,11 +1309,14 @@
     });
     const seen = new Set();
     [].concat(w.warmup, w.main.items, w.cooldown.stretch).forEach(i => { if (seen.has(i.name)) v.push('"' + i.name + '" repeats'); seen.add(i.name); });
-    const coreRepeats = w.cooldown.core.items.filter(i => seen.has(i.name));
-    if (coreRepeats.length && !w.notes.some(n => /cool-down core repeats/.test(n))) v.push('cool-down core repeats without saying so');
+    const coreRepeats = w.core.items.filter(i => seen.has(i.name));
+    if (coreRepeats.length && !w.notes.some(n => /core block repeats/.test(n))) v.push('the core block repeats without saying so');
     const rp = w.warmup.find(i => i.name === RAMP_UP); // 1.0.1: the warm-up's ramp-up item names the first main exercise
     if (rp && w.main.items.length && rp.of !== w.main.items[0].name) v.push('the warm-up ramp-up names "' + (rp.of || 'no exercise') + '", not the first main exercise "' + w.main.items[0].name + '"');
-    w.cooldown.core.items.forEach(i => { const row = findRow(library, i.name); if (row && !row.cooldownOk) v.push('"' + i.name + '" is flagged cooldown: no'); });
+    w.core.items.forEach(i => { const row = findRow(library, i.name); if (row && !row.cooldownOk) v.push('"' + i.name + '" is flagged cooldown: no'); });
+    const st = performSteps(w, library), coreIdx = st.filter(s => s.block === 'Core').map(s => s.index), coolIdx = st.filter(s => s.block === 'Cool-down').map(s => s.index); // 1.1.31: the order Stephen asked for
+    if (coreIdx.length && coolIdx.length && Math.max.apply(null, coreIdx) > Math.min.apply(null, coolIdx)) v.push('a core step comes after a cool-down step');
+    if (coolIdx.length && !(st.length >= 2 && st[st.length - 2].block === 'Cool-down' && st[st.length - 1].kind === 'done')) v.push('the cool-down is not last');
     if (WEIGHT_RE.test(w.text)) v.push('a weight is stated');
     if (w.safety !== SAFETY_LINE || w.text.indexOf(SAFETY_LINE) < 0) v.push('the standing safety line is missing'); // 1.1.9, review H-02
     if (PUSH_THROUGH_RE.test(w.text)) v.push('"push through" language');

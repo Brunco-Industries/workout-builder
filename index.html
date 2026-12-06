@@ -153,7 +153,7 @@
   <div id="picsAsk"></div>
   <div id="planArea">
   <p class="needs" id="needsLine">To build a workout the app needs: time, equipment, focus and type.</p>
-  <div class="row"><span class="lbl">Time (minutes, includes warm-up and cool-down)</span><div class="timepick" id="timeChips"></div></div>
+  <div class="row"><span class="lbl">Time (minutes, includes warm-up, core and cool-down)</span><div class="timepick" id="timeChips"></div></div>
   <div class="row"><span class="lbl">Equipment</span><div class="chips" id="equipChips"></div><p class="hint" id="equipHint" style="margin:6px 0 0">Bodyweight moves are included with every option.</p></div>
   <div class="row" id="machineRow" hidden><span class="lbl">Machines here (tick any)</span><div class="chips" id="machineChips"></div></div>
   <div class="row"><span class="lbl">Focus</span><div class="chips" id="focusChips"></div></div>
@@ -513,7 +513,7 @@
     const bm = E.blockMinutes(S.sel.time);
     b.disabled = false; b.textContent = 'Build the ' + S.sel.time + '-minute workout';
     $('needsLine').textContent = 'All four chosen.';
-    h.textContent = 'Warm-up ' + bm.warmup + ' min · main block ' + bm.main + ' min · cool-down ' + bm.cooldown + ' min, ending with at least ' + bm.minCore + ' min of core.';
+    h.textContent = 'Warm-up ' + bm.warmup + ' min · main block ' + bm.main + ' min · core ' + bm.core + ' min · cool-down ' + bm.cooldown + ' min, stretching last.'; // 1.1.31 (Stephen, 2026-12-06): the core block before the cool-down
   }
   /* Build by rotation, or from a template (story 6): the last session for the focus, then his swaps, adds and drops, through the same checks every time. */
   /* A workout in progress (1.1.18, Stephen's report): a step reached or a set recorded under Start the workout. Build and Build another never drop it; he resumes it, logs it, or dismisses it. */
@@ -584,7 +584,7 @@
       s.items.map(i => '<li>' + (i.tag ? '<b>' + esc(i.tag) + '</b> ' : '') + esc(i.name) + ' · ' + esc(i.text) + swapBtn(i) + dropBtn(i) + lastLine(i) + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + (S.pics ? photosHtml(i.name) + howToHtml(i.name) : '') + '</li>').join('') + '</ol>' +
       (s.tail ? '<p class="small">' + esc(s.tail) + '</p>' : '')).join('');
     // Story 6: in a template build he can add any exercise that fits the focus and type and is not already in the workout; the build re-checks everything
-    const anyPics = [].concat(w.warmup, w.main.items, w.cooldown.stretch, w.cooldown.core.items).some(i => E.photosFor(LIB, i.name, PHOTOS)); // pictures (0.8.0): the toggle appears only when a picture exists for this workout
+    const anyPics = [].concat(w.warmup, w.main.items, w.core.items, w.cooldown.stretch).some(i => E.photosFor(LIB, i.name, PHOTOS)); // pictures (0.8.0): the toggle appears only when a picture exists for this workout
     let addHtml = '';
     if (!S.stale && w.template) {
       const c = E.templateCandidates(LIB, w.selections, w);
@@ -599,8 +599,8 @@
       (!S.stale && w.checkIn && w.checkIn.decision && w.checkIn.decision.action === 'reduce' ? (w.checkIn.kept ? '<p><button type="button" class="btn ghost small" id="reduceBtn">Build it reduced, as the check-in suggests</button></p>' : '<p><button type="button" class="btn ghost small" id="keepFullBtn">Build it unreduced</button> <span class="small">The same exercises with the full rounds. The check-in stays on the card and in the record; you decide (rule §9).</span></p>') : '') + // 1.1.24 (the team's second review, item 8b)
       '<section class="block"><h4>Warm-up <span class="min">' + b.warmup + ' min</span></h4>' + list(w.warmup) + '</section>' +
       '<section class="block"><h4>Main block <span class="min">' + b.main + ' min</span></h4>' + segHtml + addHtml + '</section>' +
-      '<section class="block"><h4>Cool-down <span class="min">' + b.cooldown + ' min</span></h4>' + list(w.cooldown.stretch) +
-        '<div class="core"><h5>Core <span class="min">' + w.cooldown.core.minutes + ' min</span></h5>' + list(w.cooldown.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.cooldown.core.tail) + '</p></div></section>' +
+      '<section class="block core"><h4>Core <span class="min">' + b.core + ' min</span></h4>' + list(w.core.items) + '<p class="small" style="margin-top:4px">' + esc(w.core.tail) + '</p></section>' + // 1.1.31 (Stephen, 2026-12-06): the core block after the main block
+      '<section class="block"><h4>Cool-down <span class="min">' + b.cooldown + ' min</span></h4>' + list(w.cooldown.stretch) + '</section>' + // stretching only, always last
       (S.stale ? '' : '<p><button type="button" class="btn" id="startBtn">' + (ST.pending && ST.pending.perform ? 'Resume the workout (step ' + (ST.pending.perform.i + 1) + ')' : 'Start the workout') + '</button><span class="small">One exercise at a time, with the rests and intervals timed. What you enter is kept with the entry; nothing is assumed.</span></p>') +
       (S.stale || w.template ? '' : S.askAnother ? '<p class="stale-note">Replace this workout? It has not been logged, and a replaced workout can no longer be logged. <button type="button" class="btn ghost small" id="anotherYesBtn">Yes, build another</button> <button type="button" class="btn ghost small" id="anotherKeepBtn">Keep this one</button></p>' : '<p><button type="button" class="btn ghost small" id="anotherBtn">Build another</button> <span class="small">Different exercises for the same choices: the rotation moves on by the ' + w.main.items.length + ' used here. It asks first, because a replaced workout can no longer be logged.</span></p>') +
       '<div class="meta"><div>Last trained ' + esc(w.header.focus) + ': <b>' + (lt ? esc(E.longDate(lt)) : 'no record yet') + '</b></div>' +

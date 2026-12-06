@@ -1,7 +1,7 @@
 # Workout builder
 
 A one-person workout builder built for BUS 860 Managing Intelligence (Alberta School of Business EMBA). Version 2, declared complete at 1.0.0 on 29 November 2026; fixes from his use follow as 1.0.x, and the fixes from a hostile review of 1.0.0, on his verdict of 5 December 2026, as 1.1.x.
-Pick time, equipment, focus and type; get a workout whose blocks add up exactly and that always ends with core; log it as done, shortened, swapped or skipped.
+Pick time, equipment, focus and type; get a workout whose blocks add up exactly and that always holds a core block before the cool-down (from 1.1.31; until then it ended with core); log it as done, shortened, swapped or skipped.
 
 - Static web app: `index.html`, `engine.js` (the fixed procedures), `library.js` (the exercise library, embedded) with `exercise-library.csv` (its copy, for the test page), `photos.js` and `img/` (the exercise pictures, 305 files at 800 pixels wide, eight of them regenerated on 5 December 2026; `photos-withdrawn.txt` lists any withdrawn, none at present), `sw.js` and `manifest.webmanifest` (offline use, home screen), `tests.html` (the checks: the engine, and the screen itself opened in test mode).
 - No backend, no account, no analytics, no external calls. The training log lives only in the user's browser; **Export log** writes it as a CSV and **Import log** restores it.
