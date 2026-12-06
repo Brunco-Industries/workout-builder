@@ -497,6 +497,14 @@
     return { actual: 'mixed: ' + (m ? m.name + ' ' + JSON.stringify({ kind: f.kind, rows: f.rows, work: f.workMinutes, left: f.left, offer: f.offerLabel, nearest: f.nearestTime }) : 'NOT refused') + '; accepted "' + acc.header.type + '"; nearest strict ' + (strict30 ? strict30.header.type + ' at ' + strict30.selections.time : 'none') + '; type: ' + (t ? JSON.stringify(t.fit.offerLabel) : 'NOT refused') + '; one row: ' + (p ? JSON.stringify(p.fit.offerLabel) : 'NOT refused'), pass: ok };
   });
 
+  await check('U45', 'the record of the rules\' confirmation ships with the app (1.1.19): rules-confirmed-2026-12-05.md is reachable beside the app and carries Stephen\'s verdict on each of the 26 rules the engine comments cite', 'reachable; 26 rows marked "confirm (Stephen, 2026-12-05)"; the file says a confirmation is not a professional review', async () => {
+    try {
+      const t = await (await fetch('rules-confirmed-2026-12-05.md', { cache: 'no-store' })).text();
+      const n = (t.match(/\| confirm \(Stephen, 2026-12-05\) \|/g) || []).length, notReview = /not a professional review/.test(t);
+      return { actual: 'reachable; ' + n + ' rows confirmed; ' + (notReview ? 'says it is not a professional review' : 'MISSING the professional-review line'), pass: n === 26 && notReview };
+    } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
