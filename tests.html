@@ -505,22 +505,25 @@
     } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
   });
 
-  await check('U46', 'no repeated movement pattern in the main block while the pool offers another (1.1.22, the team\'s second review of 1.1.12, item 6, relayed by Stephen and confirmed with the recommendation on 2026-12-05): the full-gym hour of Total body · Strength that showed two deadlifts and two thrusters on 5 December now shows four patterns, as does 60 · Full gym · Lower body · Strength; over the 1,650 default selections dated 5 December every build audits clean, 1,088 build and 562 are refused (1,078 and 572 in 1.1.21: none newly refused), and a first segment repeats a pattern its pool could have avoided only where the barbell pairs\' ramp-up minutes leave no other choice', 'Total body 4 patterns, one deadlift, one thruster; Lower body 4 patterns; 1,088 build, 562 refused, 0 violations; avoidable repeats 2, both Full gym · Total body · Power', () => {
+  await check('U46', 'no repeated movement pattern in the main block while the pool offers another (1.1.22, the team\'s second review of 1.1.12, item 6, relayed by Stephen and confirmed with the recommendation on 2026-12-05): the full-gym hour of Total body · Strength that showed two deadlifts and two thrusters on 5 December now shows four patterns, as does 60 · Full gym · Lower body · Strength; over the 1,650 default selections dated 5 December every build audits clean, 1,088 build and 562 are refused (1,078 and 572 in 1.1.21: none newly refused), and a first segment repeats a pattern its pool could have avoided only where the barbell pairs\' ramp-up minutes leave no other choice; from 1.1.27 a Total body block takes the regions first (§8, an upper with a lower), so a repeat whose pairs all hold an upper with a lower or a whole-body row is listed apart, not counted', 'Total body 4 patterns, one deadlift, one thruster; Lower body 4 patterns; 1,088 build, 562 refused, 0 violations; avoidable repeats 0; the Total body repeats listed apart all hold the regions', () => {
     const D = '2026-12-05';
     const pats = w => new Set(w.main.items.map(i => i.pattern)).size;
     const mon = E.buildWorkout(lib, sel(60, 'full-gym', 'total', 'strength'), [], D), low = E.buildWorkout(lib, sel(60, 'full-gym', 'lower', 'strength'), [], D);
     const names = mon.main.items.map(i => i.name), dead = names.filter(n => /deadlift/i.test(n)).length, thr = names.filter(n => /thruster/i.test(n)).length;
-    let build = 0, refused = 0, viol = 0; const avoidable = [];
+    let build = 0, refused = 0, viol = 0; const avoidable = [], excused = [];
     E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.FOCUS.forEach(f => E.TYPES.forEach(ty => {
       const s = sel(t, e.key, f.key, ty.key); let w;
       try { w = E.buildWorkout(lib, s, [], D); } catch (err) { if (err instanceof E.FitError) { refused++; return; } throw err; }
       build++; if (E.audit(w, lib).length) viol++;
       const seg = (w.main.segments || [w.main])[0]; if (seg.kind !== 'pairs') return;
       const p = seg.items.map(i => i.pattern), distinct = new Set(p).size, poolPats = new Set(E.allowedExercises(lib, s).pool.map(r => r.pattern)).size;
-      if (distinct < Math.min(p.length, poolPats)) avoidable.push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key);
+      if (distinct < Math.min(p.length, poolPats)) { // 1.1.27: in a Total body block the regions come first (§8, an upper with a lower); a repeat whose pairs all hold the regions is the price of that rule, listed apart
+        const rows = seg.items.map(i => E.findRow(lib, i.name)); let regions = f.key === 'total'; for (let k = 0; k + 1 < rows.length; k += 2) if (!E.regionsPair(rows[k], rows[k + 1])) regions = false;
+        (regions ? excused : avoidable).push(t + ' ' + e.key + ' ' + f.key + ' ' + ty.key);
+      }
     }))));
-    return { actual: 'Total body: ' + names.join(' | ') + ' (' + pats(mon) + ' patterns, deadlifts ' + dead + ', thrusters ' + thr + '); Lower body: ' + low.main.items.map(i => i.pattern).join('/') + ' (' + pats(low) + '); ' + build + ' build, ' + refused + ' refused, ' + viol + ' violations; avoidable repeats ' + avoidable.length + (avoidable.length ? ' (' + avoidable.join(', ') + ')' : ''),
-      pass: pats(mon) === 4 && dead === 1 && thr === 1 && pats(low) === 4 && build === 1088 && refused === 562 && viol === 0 && avoidable.length === 2 && avoidable.every(a => /full-gym total power$/.test(a)) };
+    return { actual: 'Total body: ' + names.join(' | ') + ' (' + pats(mon) + ' patterns, deadlifts ' + dead + ', thrusters ' + thr + '); Lower body: ' + low.main.items.map(i => i.pattern).join('/') + ' (' + pats(low) + '); ' + build + ' build, ' + refused + ' refused, ' + viol + ' violations; avoidable repeats ' + avoidable.length + (avoidable.length ? ' (' + avoidable.join(', ') + ')' : '') + '; Total body repeats whose pairs all hold the regions (1.1.27) ' + excused.length + (excused.length ? ' (' + excused.join(', ') + ')' : ''),
+      pass: pats(mon) === 4 && dead === 1 && thr === 1 && pats(low) === 4 && build === 1088 && refused === 562 && viol === 0 && avoidable.length === 0 };
   });
 
   await check('U47', 'every adaptation line names the rule it applies (1.1.23, the team\'s second review of 1.1.12, item 8a, relayed by Stephen and confirmed with the recommendation on 2026-12-05): over the 1,650 default selections dated 5 December, as asked, with the type change and the mix accepted, and with energy 2, every note on every build and every fit card message carries "(rule §N …)"; so does every check-in line and the notes of a template build with a row left out and a row not used', 'notes > 0, none without a rule; fit messages > 0, none without; 8 check-in lines, none without; template notes, none without', () => {
@@ -599,6 +602,30 @@
     const kb = E.buildWorkout(lib, sel(45, 'kettlebell-only', 'upper', 'strength'), [], TODAY), pu = E.performSteps(kb, lib).filter(st => st.kind === 'set' && st.exercise === 'Push-up');
     const puOk = pu.length > 0 && pu.every(st => st.effort === BODY.strength && st.loadClass === 'bodyweight');
     return { actual: builds + ' builds, ' + steps + ' set and station steps (' + body + ' bodyweight, ' + loaded + ' loaded); ' + wrong + ' disagree with the row; ' + weightOnBody + ' bodyweight steps mention a weight; ' + mixed + ' mixed segments, ' + mixedUnsaid + ' without both wordings' + (sample.length ? ' (' + sample.join(' | ') + ')' : '') + '; 45 · Kettlebell only · Upper body · Strength: ' + pu.length + ' push-up set steps, ' + (puOk ? 'all with the bodyweight wording and loadClass bodyweight' : 'NOT all right' + (pu[0] ? ': "' + pu[0].effort + '" / ' + pu[0].loadClass : ' (no push-up)')), pass: builds > 0 && body > 0 && loaded > 0 && mixed > 0 && wrong === 0 && weightOnBody === 0 && mixedUnsaid === 0 && puOk };
+  });
+  await check('U51', 'Total body pairs an upper with a lower (workout-rules.md §8, pairing; Stephen\'s report of 2026-12-06: a Bodyweight only · Total body · Strength session held the inverted row and the push-up, both upper-body; 1.1.27): over the Total body default selections dated 6 October with rotation starts 0 to 5, every pair holds rows of different regions or a whole-body row, or the first lines say that the pair stayed in its region; no main block is all upper- or all lower-body without saying so; on start 0 every swap offered for a row of a compliant pair keeps the pair compliant; 15 · Bodyweight only · Total body · Strength holds a lower-body row', 'no pair breaks the rule unsaid; no one-region block unsaid; no swap breaks a compliant pair; the 15-minute bodyweight session holds a lower-body row', () => {
+    let builds = 0, pairs = 0, compliant = 0, noted = 0, broken = 0, oneRegion = 0, oneRegionUnsaid = 0, swapsChecked = 0, swapsBroken = 0; const sample = [];
+    const region = name => E.regionOf(E.findRow(lib, name));
+    E.TIMES.forEach(t => E.EQUIPMENT.forEach(e => E.TYPES.forEach(ty => { for (let off = 0; off < 6; off++) {
+      let w; try { w = E.buildWorkout(lib, sel(t, e.key, 'total', ty.key), [], TODAY, { startOffset: off }); } catch (err) { continue; }
+      builds++;
+      const regs = w.main.items.map(i => region(i.name)), said = /both exercises are (upper|lower)-body movements/.test(w.notes.join(' '));
+      if (regs.length && (regs.every(r => r === 'upper') || regs.every(r => r === 'lower'))) { oneRegion++; if (!said) { oneRegionUnsaid++; if (sample.length < 3) sample.push(t + ' ' + e.key + ' ' + ty.key + '/' + off + ': ' + w.main.items.map(i => i.name).join(' + ')); } }
+      (w.main.segments || [w.main]).forEach(s => {
+        if (s.kind !== 'pairs' || s.single) return;
+        for (let k = 0; k + 1 < s.items.length; k += 2) {
+          pairs++;
+          const a = E.findRow(lib, s.items[k].name), b = E.findRow(lib, s.items[k + 1].name), L = (/^([A-Z])/.exec(s.items[k].tag) || [])[1];
+          if (E.regionsPair(a, b)) {
+            compliant++;
+            if (off === 0) [a, b].forEach((row, m) => E.swapCandidates(lib, w, row.name).forEach(c => { swapsChecked++; if (!E.regionsPair(m === 0 ? b : a, E.findRow(lib, c))) { swapsBroken++; if (sample.length < 3) sample.push('swap ' + row.name + ' → ' + c + ' (' + t + ' ' + e.key + ' ' + ty.key + ')'); } }));
+          } else if (w.notes.some(n => n.indexOf('Pair ' + L + ': both exercises are ' + E.regionOf(a) + '-body movements') === 0)) noted++;
+          else { broken++; if (sample.length < 3) sample.push(t + ' ' + e.key + ' ' + ty.key + '/' + off + ': ' + a.name + ' + ' + b.name); }
+        }
+      });
+    } })));
+    const bw = E.buildWorkout(lib, sel(15, 'bodyweight-only', 'total', 'strength'), [], TODAY), bwRegs = bw.main.items.map(i => i.name + ' [' + region(i.name) + ']'), bwOk = bw.main.items.some(i => region(i.name) === 'lower');
+    return { actual: builds + ' Total body builds, ' + pairs + ' pairs: ' + compliant + ' hold an upper with a lower or a whole-body row, ' + noted + ' stay in one region and say so, ' + broken + ' break the rule unsaid; ' + oneRegion + ' one-region blocks, ' + oneRegionUnsaid + ' unsaid; ' + swapsChecked + ' swaps checked, ' + swapsBroken + ' break a compliant pair' + (sample.length ? ' (' + sample.join(' | ') + ')' : '') + '; 15 · Bodyweight only · Total body · Strength: ' + bwRegs.join(' + '), pass: builds > 0 && pairs > 0 && broken === 0 && oneRegionUnsaid === 0 && swapsBroken === 0 && swapsChecked > 0 && bwOk };
   });
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
@@ -1014,6 +1041,14 @@
     }
     const ok = seen.loaded > 0 && seen.body > 0 && seen.loadedWrong === 0 && seen.bodyWrong === 0 && doneOnBody === true;
     return { actual: seen.loaded + ' loaded set steps shown (' + seen.loadedWrong + ' wrong), ' + seen.body + ' bodyweight (' + (seen.bodyEx || '—') + '; ' + seen.bodyWrong + ' wrong); Done set on the bodyweight step recorded 1 set: ' + doneOnBody, pass: ok };
+  });
+  await check('S23', 'SCREEN a Total body session holds both halves (Stephen\'s report of 2026-12-06; 1.1.27): 15 · Bodyweight only · Total body · Strength, Build', 'the built card names a lower-body row beside the upper-body one, and no first line says the pair stayed in one region', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(15, 'bodyweight-only', 'total', 'strength'); await app.tap(/^Build the 15/);
+    const w = app.state().pending && app.state().pending.result, card = squash(app.$('resultArea').innerText);
+    const regs = w ? w.main.items.map(i => E.regionOf(E.findRow(lib, i.name))) : [], names = w ? w.main.items.map(i => i.name) : [];
+    const ok = !!w && regs.length === 2 && regs.includes('lower') && regs.includes('upper') && names.every(n => card.indexOf(n) >= 0) && !/both exercises are (upper|lower)-body/.test(card);
+    return { actual: 'main block: ' + names.map((n, k) => n + ' [' + regs[k] + ']').join(' + ') + (/both exercises are (upper|lower)-body/.test(card) ? '; the card says the pair stayed in one region' : '; no one-region note'), pass: ok };
   });
   closeApp();
 
