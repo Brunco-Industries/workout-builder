@@ -775,6 +775,16 @@
     return { actual: refusals + ' refusals over 2 dates; ' + followed + ' first buttons followed, ' + second + ' second refusals' + (bad.length ? ' (' + bad.join('; ') + ')' : '') + '; ' + replaced + ' type offers replaced by a nearest time; ' + none + ' with no button; ' + added + ' of ' + addedOffers + ' accepted builds with endurance rows added say so; 30 · Bodyweight only · Upper body · Power accepted: ' + (bw ? 'type ' + bw.header.type + ', addedEndurance ' + bw.header.addedEndurance : 'not built'), pass: second === 0 && followed > 0 && added === addedOffers };
   });
 
+  await check('U58', 'a pain report (1.1.37; the team\'s second review, N-03; Stephen, 2026-12-06: "add an option to report pain if felt during an exercise … not … mandatory … alongside the how was it question … logged on the csv"; team details [PROPOSED] row 36): Pain is a fourth feel, never required; the record keeps it; "last time" says so; the line names a professional and the choices; the workout is not changed', 'FEELS has pain; validateSessionRow accepts feel pain and refuses another word; a performed feel of pain lands in the session row; performedText reads "pain reported"; lastTime carries it; PAIN_REPORT_LINE names a professional, skip and stop', () => {
+    const w = E.buildWorkout(lib, sel(45, 'full-gym', 'upper', 'strength'), [], TODAY);
+    const ex = w.main.items[0].name, performed = {}; performed[ex] = { sets: 2, reps: 8, feel: 'pain' };
+    const rows = E.sessionRowsFromWorkout(w, { id: 'p1', date: '2026-09-29', status: 'done' }, performed);
+    const r = rows.find(x => x.exercise === ex), ok1 = E.validateSessionRow(r).length === 0, bad = E.validateSessionRow(Object.assign({}, r, { feel: 'ouch' })).length;
+    const lt = E.lastTime(rows, ex, { before: TODAY }), keys = E.FEELS.map(f => f.key).join(','), line = E.PAIN_REPORT_LINE || '';
+    const pass = keys === 'easy,right,too-hard,pain' && r.feel === 'pain' && ok1 && bad >= 1 && /pain reported/.test(E.performedText(r)) && !!lt && /pain reported/.test(lt.text) && /professional/.test(line) && /skip/.test(line) && /stop/.test(line);
+    return { actual: 'feels ' + keys + '; row feel "' + r.feel + '", valid ' + ok1 + ', "ouch" errors ' + bad + '; text "' + E.performedText(r) + '"; last time "' + (lt ? lt.text : 'none') + '"; line: ' + line.slice(0, 80) + '…', pass };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
@@ -1246,6 +1256,21 @@
     await app.tap('Cardio'); await sleep(150);
     const ok3 = row.hidden && app.state().setup.finisher === 0;
     return { actual: 'row shown with None: ' + shown0 + '; hint "' + hint + '"; first build: finisher ' + (w1 ? w1.selections.finisher : 'none') + ', last row ' + (last1 || '-') + (ok1 ? ' (on the card)' : ' (WRONG)') + '; after +5: ' + (stale ? 'stale' : 'NOT STALE') + ', ' + val + '; second build: finisher ' + (w2 ? w2.selections.finisher : 'none') + (ok2 ? ' (on the card, remembered)' : ' (WRONG)') + '; under Cardio: row ' + (row.hidden ? 'hidden' : 'SHOWN') + ', remembered ' + app.state().setup.finisher, pass: shown0 && /\(the last 10 a cardio finisher\)/.test(hint) && ok1 && ok2 && ok3 };
+  });
+  await check('S27', 'SCREEN pain report (1.1.37, N-03): Start the workout, reach the first set, tap Pain, then Stop and log, then Done', 'the Pain chip sits beside Easy, Right and Too hard; tapped, the step shows the pain line; the stored workout keeps feel pain; after Done the session row for that exercise has feel pain and the log note names it', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength'); await app.tap(/^Build the 45/);
+    const w = app.state().pending.result, steps = E.performSteps(w, lib);
+    await app.tap('Start the workout');
+    let guard = 0; while (steps[app.state().pending.perform.i].kind !== 'set' && guard++ < 20) await app.tap('pNext');
+    const i = app.state().pending.perform.i, ex = steps[i].exercise;
+    const chips = Array.from(app.doc.querySelectorAll('#pFeel button')).map(b => b.textContent.trim());
+    await app.tap('Pain');
+    const line = app.$('pPainLine') ? app.$('pPainLine').textContent : '', stored = app.state().pending.perform.performed[ex];
+    await app.tap('pStop'); await app.tap('Done');
+    const s = app.state(), r = s.log[0] || {}, row = s.sessions.find(x => x.row_id === r.id && x.exercise === ex) || {};
+    const ok = chips.join(',') === 'Easy,Right,Too hard,Pain' && /Pain reported/.test(line) && !!stored && stored.feel === 'pain' && row.feel === 'pain' && (r.note || '').indexOf('pain reported: ' + ex) >= 0;
+    return { actual: 'chips ' + chips.join(',') + '; line "' + line.slice(0, 60) + '…"; stored feel ' + (stored && stored.feel) + '; session row feel ' + row.feel + '; note "' + (r.note || '') + '"', pass: ok };
   });
   closeApp();
 

@@ -795,7 +795,7 @@
       (T.over ? '<p class="hint">Time is up. Take the time you need; the next step starts when you tap Next.</p>' : '');
     if (st.kind === 'set') b += '<div class="field"><label for="pReps" class="lbl">Reps done</label><input id="pReps" type="number" inputmode="numeric" min="0" placeholder="optional" value="' + esc(val(perf.reps)) + '"></div>' +
       (st.loadClass === 'bodyweight' ? '' : '<div class="field"><label for="pLoad" class="lbl">Load</label><input id="pLoad" type="number" inputmode="decimal" min="0" step="0.5" placeholder="optional" value="' + esc(val(perf.load)) + '"><button type="button" class="chip" id="pUnit" aria-label="Unit">' + esc(P.unit) + '</button></div>'); // 1.1.26 (Stephen's report, 2026-12-06): no load field on a bodyweight row
-    if (st.exercise && (st.kind === 'set' || st.kind === 'work')) b += '<div class="row"><span class="lbl">How was it? (optional)</span><div class="chips" id="pFeel"></div></div>';
+    if (st.exercise && (st.kind === 'set' || st.kind === 'work')) b += '<div class="row"><span class="lbl">How was it? (optional)</span><div class="chips" id="pFeel"></div></div>' + (perf.feel === 'pain' ? '<p class="safety" id="pPainLine">' + esc(E.PAIN_REPORT_LINE) + '</p>' : ''); // 1.1.37 (N-03; Stephen, 2026-12-06): Pain sits beside the three ratings, never required; tapped, the step says what he can do and the app changes nothing on its own
     b += '<div class="ctl">';
     if (st.kind === 'set') b += '<button type="button" class="btn" id="pDone">Done set</button>';
     if (st.seconds && T.over) { const nx = P.steps[P.i + 1]; b += '<button type="button" class="btn" id="pGo">Next' + (nx && nx.kind !== 'done' ? ': ' + esc(nx.name) : '') + '</button>'; }
@@ -857,15 +857,17 @@
   function record(status, swapped) {
     if (!S.result || S.stale || !S.result.check.ok) return; // never log a workout other than the one on screen, and never one that does not add up
     const w = S.result, d = w.date || today(); // the day it was built: today, or the earlier day of an offered build; editable on the card
+    const performed = S.performed || (ST.pending && ST.pending.perform && ST.pending.perform.performed) || null; // what he entered, also after a reload mid-workout (1.1.1, review H-07); read before the row so the note can name a pain report (1.1.37)
+    const painNames = performed ? w.main.items.map(i => i.name).filter(n => performed[n] && performed[n].feel === 'pain') : []; // 1.1.37 (N-03; Stephen, 2026-12-06): a pain report goes on the log row too, for whoever reads the export
     const row = {
       id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: w.selections.time, equipment: w.selections.equipment,
       focus: swapped ? swapped.focus : w.selections.focus, type: swapped ? swapped.type : (w.header.typeChanged ? w.main.types[0] : w.selections.type), // a type change he accepted at build time (1.1.11) is recorded as trained, the selection in the note
-      status, actual_min: '', note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.header.addedEndurance ? 'built with endurance rows added' : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
+      status, actual_min: '', note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.header.addedEndurance ? 'built with endurance rows added' : '', painNames.length ? 'pain reported: ' + painNames.join(', ') : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
     };
     const errs = E.checkLogRow(row); // the format and the status rules, the same as an import (1.1.3)
     if (errs.length) { toast('Not recorded: ' + errs[0]); return; }
     ST.log.push(row);
-    const performed = S.performed || (ST.pending && ST.pending.perform && ST.pending.perform.performed) || null; // what he entered, also after a reload mid-workout (1.1.1, review H-07): the stored workout in progress carries it
+
     E.sessionRowsFromWorkout(w, row, performed).forEach(s => ST.sessions.push(s)); // RECORD: the exercises as built, with what he did if the workout was performed
     S.performed = null; ST.lastId = row.id; S.swapping = false; ST.pending = null; S.offered = false; saveState();
     renderGoal(); renderBuild(); renderResult(); renderLog(); // renderBuild: the "Start from last time" offer follows the record
