@@ -807,6 +807,17 @@
     const ok = offset !== null && offset < 300 && saf.textContent === E.SAFETY_LINE && !!bar && /sharp pain/.test(bar.textContent) && sticky;
     return { actual: 'full line ' + (saf ? offset + ' px below the card top' : 'ABSENT') + '; log bar ' + (sticky ? 'pinned' : 'NOT pinned') + ' with ' + (bar ? '"' + bar.textContent + '"' : 'NO line'), pass: ok };
   });
+  await check('S16', 'SCREEN a stop for pain can be logged (1.1.17, Stephen\'s report): Pain or injury: Yes, Build, then "Log today as skipped: pain or injury"', 'a skipped entry for today with the note "pain or injury reported; nothing was built", counting nothing; the recorded card shows it', async () => {
+    const app = await openApp();
+    await app.setGoal(3); await app.choose(45, 'full-gym', 'upper', 'strength');
+    app.doc.querySelector('#painChips .chip[data-key=yes]').click(); await sleep(150);
+    await app.tap(/^Build the 45/);
+    const offered = !!app.$('stopLogBtn');
+    await app.tap('stopLogBtn');
+    const s = app.state(), r = s.log[0] || {}, card = squash(app.$('logArea').innerText), strip = squash(app.$('goalArea').innerText);
+    const ok = offered && s.log.length === 1 && r.status === 'skipped' && r.note === 'pain or injury reported; nothing was built' && r.date === E.todayIn() && r.actual_min === '' && /Skipped does not count/.test(card) && /0 of 3/.test(strip) && !s.pending;
+    return { actual: 'button ' + (offered ? 'offered' : 'ABSENT') + '; entry ' + (r.status || 'none') + ' "' + (r.note || '') + '" on ' + r.date + '; card "' + card.slice(0, 60) + '"; strip "' + strip.slice(0, 30) + '"', pass: ok };
+  });
   closeApp();
 
   /* ---- report ---- */
