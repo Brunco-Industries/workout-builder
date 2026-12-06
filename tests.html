@@ -754,6 +754,27 @@
     } catch (e) { return { actual: 'not run: ' + e.message, pass: null }; }
   });
 
+  await check('U56', 'every button on the fit card builds (1.1.36; the team\'s second review, N-11; Stephen, 2026-12-06: "confirm recommendations"): over the default selections on 2026-12-10 and today, the first button each refusal offers, followed as the card draws it, builds at once; a type-change offer that would not fill is replaced by the nearest time at which it builds; a build accepted with endurance rows added says so on its header', '0 second refusals; every type offer builds or is replaced; every accepted build with rows added carries addedEndurance', () => {
+    const dates = ['2026-12-10', TODAY];
+    let refusals = 0, followed = 0, second = 0, replaced = 0, none = 0, addedOffers = 0, added = 0; const bad = [];
+    const primary = (s, f) => { // what the card's first button does (index.html renderFit)
+      if (f.kind === 'type') return f.offerLabel ? { s, o: { allowTypeChange: true, allowMixed: !!f.offerMixed } } : f.typeNearest ? { s: Object.assign({}, s, { time: f.typeNearest }), o: { allowTypeChange: true, allowMixed: true }, replaced: true } : null;
+      if (f.kind === 'mixed') return f.offerLabel ? { s, o: { allowMixed: true } } : f.mixedNearest ? { s: Object.assign({}, s, { time: f.mixedNearest }), o: { allowMixed: true } } : f.nearestTime ? { s: Object.assign({}, s, { time: f.nearestTime }), o: {} } : null;
+      return f.nearestTime ? { s: Object.assign({}, s, { time: f.nearestTime }), o: {} } : null;
+    };
+    dates.forEach(d => E.TIMES.forEach(t => E.EQUIPMENT.forEach(eq => E.FOCUS.forEach(fo => E.TYPES.forEach(ty => {
+      const s = sel(t, eq.key, fo.key, ty.key);
+      let f; try { E.buildWorkout(lib, s, [], d); return; } catch (x) { if (!(x instanceof E.FitError)) throw x; f = x.fit; }
+      refusals++;
+      const p = primary(s, f); if (!p) { none++; return; }
+      followed++; if (p.replaced) replaced++;
+      try { const w = E.buildWorkout(lib, p.s, [], d, p.o); if (f.kind === 'type' && f.addedEndurance && !p.replaced) { addedOffers++; if (w.header.addedEndurance === true) added++; } }
+      catch (x) { second++; if (bad.length < 5) bad.push(d + ' ' + t + ' ' + eq.key + ' ' + fo.key + ' ' + ty.key + ' [' + f.kind + '] → ' + String(x.message).slice(0, 90)); }
+    })))));
+    let bw = null; try { bw = E.buildWorkout(lib, sel(30, 'bodyweight-only', 'upper', 'power'), [], TODAY, { allowTypeChange: true, allowMixed: true }); } catch (x) { bw = null; }
+    return { actual: refusals + ' refusals over 2 dates; ' + followed + ' first buttons followed, ' + second + ' second refusals' + (bad.length ? ' (' + bad.join('; ') + ')' : '') + '; ' + replaced + ' type offers replaced by a nearest time; ' + none + ' with no button; ' + added + ' of ' + addedOffers + ' accepted builds with endurance rows added say so; 30 · Bodyweight only · Upper body · Power accepted: ' + (bw ? 'type ' + bw.header.type + ', addedEndurance ' + bw.header.addedEndurance : 'not built'), pass: second === 0 && followed > 0 && added === addedOffers };
+  });
+
   /* ---- exhaustive sweeps ---- */
   /* A refusal is followed the way the screen offers it (1.1.10, review H-01): the nearest shorter session that fills; from 1.1.11 (review H-08) also the type change or the mix he would accept. At most three steps. */
   const follow = (s, opts, depth, first) => {
@@ -763,7 +784,11 @@
       if (!(err instanceof E.FitError) || d >= 3) return { error: err };
       const f = err.fit, k = first || f.kind; // the first question asked: type, mixed or fill
       if (f.kind === 'fill') return f.nearestTime ? follow(Object.assign({}, s, { time: f.nearestTime }), opts, d + 1, k) : { none: true, fit: f };
-      return follow(s, Object.assign({}, opts || {}, f.kind === 'type' ? { allowTypeChange: true } : { allowMixed: true }), d + 1, k);
+      // the first button as the card draws it (index.html renderFit; 1.1.36): a tried type offer, or the nearest time at which the changed type builds; a tried mix, or the nearest mixed time, or the nearest time of the type alone
+      if (f.kind === 'type') return f.offerLabel ? follow(s, Object.assign({}, opts || {}, { allowTypeChange: true, allowMixed: !!f.offerMixed }), d + 1, k) : f.typeNearest ? follow(Object.assign({}, s, { time: f.typeNearest }), Object.assign({}, opts || {}, { allowTypeChange: true, allowMixed: true }), d + 1, k) : { none: true, fit: f };
+      if (f.offerLabel) return follow(s, Object.assign({}, opts || {}, { allowMixed: true }), d + 1, k);
+      if (f.mixedNearest) return follow(Object.assign({}, s, { time: f.mixedNearest }), Object.assign({}, opts || {}, { allowMixed: true }), d + 1, k);
+      return f.nearestTime ? follow(Object.assign({}, s, { time: f.nearestTime }), opts, d + 1, k) : { none: true, fit: f };
     }
   };
   const sweep = (label, machinesFor) => {

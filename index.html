@@ -515,6 +515,7 @@
     const title = isFin ? 'No cardio row for the finisher' : isType ? (f.addedEndurance ? 'Only one ' : 'No ') + E.typeLabel(f.chosenType) + ' exercise' + (f.addedEndurance ? '' : 's') + ' for this selection' : isMixed ? 'Not enough ' + E.typeLabel(f.type) + ' exercises for ' + f.time + ' minutes' : 'Not enough exercises for ' + f.time + ' minutes' + (f.finisher ? ' with a ' + f.finisher + '-minute finisher' : '');
     let b = '<div class="card"><h3>' + esc(title) + '</h3><p>' + esc(e.message) + '</p>';
     if (f.offerLabel) b += '<button type="button" class="btn" id="fitAllowBtn">' + esc(f.offerLabel) + '</button>';
+    if (isType && !f.offerLabel && f.typeNearest) b += '<button type="button" class="btn" id="fitTypeTimeBtn">Build the ' + f.typeNearest + '-minute workout as ' + esc(f.typeNearestType || E.typeLabel(f.deliveredType)) + '</button>'; // 1.1.36 (N-11): the changed type did not fill at this time; the nearest time at which it builds, tried first
     if (isMixed && !f.offerLabel && f.mixedNearest) b += '<button type="button" class="btn" id="fitMixedTimeBtn">Build the ' + f.mixedNearest + '-minute workout as ' + esc(f.mixedNearestType) + '</button>';
     if (f.nearestTime) b += '<button type="button" class="btn' + (f.offerLabel || f.mixedNearest ? ' ghost' : '') + '" id="fitTimeBtn">Build the ' + f.nearestTime + '-minute ' + (isMixed ? E.typeLabel(f.type) + ' ' : '') + 'workout' + (isMixed ? '' : ' instead') + '</button>';
     if (f.finisher && f.nearestFinisher !== undefined && f.nearestFinisher !== null) b += '<button type="button" class="btn' + (f.offerLabel || f.mixedNearest || f.nearestTime ? ' ghost' : '') + '" id="fitFinisherBtn">' + (f.nearestFinisher ? 'Build with a ' + f.nearestFinisher + '-minute finisher' : 'Build without the finisher') + '</button>'; // 1.1.32: the largest finisher that fits, or none, at his tap
@@ -527,7 +528,8 @@
     $('resultArea').querySelectorAll('.chip[data-focus]').forEach(c => c.onclick = () => { S.sel.focus = c.getAttribute('data-focus'); changed(); toast('Focus set to ' + E.focusLabel(S.sel.focus) + '. Tap Build.'); });
     $('resultArea').querySelectorAll('.chip[data-type]').forEach(c => c.onclick = () => { S.sel.type = c.getAttribute('data-type'); changed(); toast('Type set to ' + E.typeLabel(S.sel.type) + '. Tap Build.'); });
     const keepAllow = () => { const k = Object.assign({}, S.allow); changed(); S.allow = k; };
-    if ($('fitAllowBtn')) $('fitAllowBtn').onclick = () => { if (isType) S.allow.typeChange = true; else S.allow.mixed = true; buildNow(template); };
+    if ($('fitAllowBtn')) $('fitAllowBtn').onclick = () => { if (isType) { S.allow.typeChange = true; if (f.offerMixed) S.allow.mixed = true; } else S.allow.mixed = true; buildNow(template); }; // 1.1.36: the type offer may name the mix too; both were tried before the button was shown
+    if ($('fitTypeTimeBtn')) $('fitTypeTimeBtn').onclick = () => { S.sel.time = f.typeNearest; keepAllow(); S.allow.typeChange = true; S.allow.mixed = true; buildNow(template); };
     if ($('fitMixedTimeBtn')) $('fitMixedTimeBtn').onclick = () => { S.sel.time = f.mixedNearest; keepAllow(); S.allow.mixed = true; buildNow(template); };
     if ($('fitTimeBtn')) $('fitTimeBtn').onclick = () => { S.sel.time = f.nearestTime; keepAllow(); buildNow(template); };
     if ($('fitFinisherBtn')) $('fitFinisherBtn').onclick = () => { S.sel.finisher = f.nearestFinisher; keepAllow(); buildNow(template); };
@@ -858,7 +860,7 @@
     const row = {
       id: newId(), date: d, week_start: E.mondayOf(d), time_selected_min: w.selections.time, equipment: w.selections.equipment,
       focus: swapped ? swapped.focus : w.selections.focus, type: swapped ? swapped.type : (w.header.typeChanged ? w.main.types[0] : w.selections.type), // a type change he accepted at build time (1.1.11) is recorded as trained, the selection in the note
-      status, actual_min: '', note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
+      status, actual_min: '', note: [swapped || w.header.typeChanged ? 'selected: ' + w.selections.focus + '/' + w.selections.type : '', w.header.mixed ? 'built as ' + w.header.type : '', w.header.addedEndurance ? 'built with endurance rows added' : '', w.checkIn && w.checkIn.kept ? 'reduction declined: ' + w.checkIn.decision.reasons.join(' and ') : ''].filter(Boolean).join('; ') // 1.1.24: a reduction he declined is on the row, for whoever reads the export
     };
     const errs = E.checkLogRow(row); // the format and the status rules, the same as an import (1.1.3)
     if (errs.length) { toast('Not recorded: ' + errs[0]); return; }

@@ -3,7 +3,7 @@
    CACHE must change with Engine.APP_VERSION (tests.html checks they match) so a new version replaces the old one.
    At install, each file is fetched with a version stamp in the query string, so a CDN cannot hand back the previous
    version's bytes (GitHub Pages caches files for ten minutes); it is stored under its plain URL. */
-const CACHE = 'workout-builder-1.1.35';
+const CACHE = 'workout-builder-1.1.36';
 const VERSION = CACHE.replace('workout-builder-', '');
 /* The exercise pictures (1.1.35; the team's second review, N-10, Stephen: "confirm recommendation"): kept in their own cache, named by the picture set, so an update
    never downloads them again. The stamp is the date of the set (photos.js EXERCISE_PHOTO_SET; index.html stores under the same name; tests.html U57 checks all three
